@@ -27,6 +27,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # tags are needed for the version name and code
+      - name: Check signing secrets
+        env:
+          HAS_KEY: "${{ secrets.SIGNING_KEY != '' && secrets.KEY_ALIAS != '' }}"
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Add KEY_ALIAS, KEY_PASSWORD, KEY_STORE_PASSWORD and SIGNING_KEY under Settings > Secrets and variables > Actions, then re-run."
+            exit 1
+          fi
+      - name: Fetch upstream version tags
+        run: git fetch --no-tags https://github.com/damontecres/Wholphin.git 'refs/tags/v*:refs/tags/v*'
       - name: Setup
         uses: ./.github/actions/setup
       - name: Build release APK
@@ -40,7 +50,10 @@ jobs:
           # but DTS/TrueHD software decoding and the MPV player are missing.
           ORG_GRADLE_PROJECT_WholphinExtensionsUsername: "${{ secrets.EXTENSIONS_USERNAME }}"
           ORG_GRADLE_PROJECT_WholphinExtensionsPassword: "${{ secrets.EXTENSIONS_PASSWORD }}"
-        run: ./gradlew assembleDefaultRelease
+        run: |
+          # Each build gets a higher version code so updates install over the old one
+          export LAB_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          ./gradlew assembleDefaultRelease
       - name: Verify signatures
         run: |
           find app/build/outputs/apk -name '*.apk' -print0 | xargs -0 -n1 ${{ env.ANDROID_SDK_ROOT }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}/apksigner verify --print-certs

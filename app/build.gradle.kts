@@ -75,7 +75,7 @@ configure<ApplicationExtension> {
         applicationId = "com.ateegworks.wholphinlab"
         minSdk = libs.versions.minSdk.getInt()
         targetSdk = libs.versions.targetSdk.getInt()
-        versionCode = gitTags.trim().lines().size
+        versionCode = providers.environmentVariable("LAB_VERSION_CODE").orNull?.toInt() ?: gitTags.trim().lines().size
         versionName = gitDescribe.trim().removePrefix("v").ifBlank { "0.0.0" }
         testInstrumentationRunner = "com.github.damontecres.wholphin.test.WholphinTestRunner"
 
