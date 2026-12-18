@@ -1,3 +1,13 @@
+# Wholphin Lab
+
+Personal test build of [Wholphin](https://github.com/damontecres/Wholphin) for a Sony Android TV. It installs next to the official app (`com.ateegworks.wholphinlab`), so changes can be tried without touching the daily app.
+
+- Builds: every push to `main` runs `.github/workflows/lab.yml` and publishes a `lab-N` release with signed APKs (`WholphinLab-armeabi-v7a.apk` for the TV).
+- Signing: repository secrets `KEY_ALIAS`, `KEY_PASSWORD`, `KEY_STORE_PASSWORD`, `SIGNING_KEY`. Keep the keystore backup: a new key means uninstalling to update.
+- Base: upstream `v1.1.2`. Upstream remote: `https://github.com/damontecres/Wholphin.git`.
+
+---
+
 # Wholphin - an OSS Android TV client for Jellyfin
 
 > "Never half-phin two jellies. Always wholphin one jelly."
