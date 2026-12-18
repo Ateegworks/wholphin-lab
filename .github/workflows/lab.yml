@@ -1,0 +1,66 @@
+name: Build Wholphin Lab
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1024m'"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # tags are needed for the version name and code
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Build release APK
+        env:
+          KEY_ALIAS: "${{ secrets.KEY_ALIAS }}"
+          KEY_PASSWORD: "${{ secrets.KEY_PASSWORD }}"
+          KEY_STORE_PASSWORD: "${{ secrets.KEY_STORE_PASSWORD }}"
+          SIGNING_KEY: "${{ secrets.SIGNING_KEY }}"
+          # Optional: a classic token with read:packages lets the build pull the
+          # ffmpeg/av1/mpv playback extensions. Without it the app still builds,
+          # but DTS/TrueHD software decoding and the MPV player are missing.
+          ORG_GRADLE_PROJECT_WholphinExtensionsUsername: "${{ secrets.EXTENSIONS_USERNAME }}"
+          ORG_GRADLE_PROJECT_WholphinExtensionsPassword: "${{ secrets.EXTENSIONS_PASSWORD }}"
+        run: ./gradlew assembleDefaultRelease
+      - name: Verify signatures
+        run: |
+          find app/build/outputs/apk -name '*.apk' -print0 | xargs -0 -n1 ${{ env.ANDROID_SDK_ROOT }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}/apksigner verify --print-certs
+      - name: Short APK names
+        run: |
+          find app/build/outputs/apk -name '*.apk' -print0 |
+            while IFS= read -r -d '' f; do
+              short="$(echo "$f" | sed -E 's/-default-release-[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-g[a-fA-F0-9]+-[0-9]+//')"
+              [ "$f" != "$short" ] && cp "$f" "$short"
+            done
+          find app/build/outputs/apk -name 'WholphinLab*.apk' | sort
+          find app/build/outputs/apk -name 'WholphinLab*.apk' -print0 | xargs -0 sha256sum
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="lab-${{ github.run_number }}"
+          VERSION_NAME=$(git describe --tags --match 'v*' --long)
+          printf 'Wholphin Lab build %s\n\nBased on %s, commit %s.\n\nInstall `WholphinLab-armeabi-v7a.apk` on the Sony TV.\n' "$TAG" "$VERSION_NAME" "${GITHUB_SHA::8}" > notes.txt
+          gh release create "$TAG" --title "$TAG ($VERSION_NAME)" --target "$GITHUB_SHA" -F notes.txt \
+            app/build/outputs/apk/default/release/WholphinLab-armeabi-v7a.apk \
+            app/build/outputs/apk/default/release/WholphinLab-arm64-v8a.apk \
+            app/build/outputs/apk/default/release/WholphinLab.apk
