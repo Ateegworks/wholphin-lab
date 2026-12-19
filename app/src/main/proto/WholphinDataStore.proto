@@ -261,4 +261,6 @@ message AppPreferences {
   PhotoPreferences photo_preferences = 12;
   MusicPreferences music_preferences = 13;
   ExperimentalPreferences experimental_preferences = 14;
+  // Wholphin Lab: false (default) = hide titles rated under 6 or unrated in browse rows
+  bool lab_show_low_rated = 15;
 }

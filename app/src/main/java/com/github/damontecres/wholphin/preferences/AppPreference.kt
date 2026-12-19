@@ -612,6 +612,18 @@ sealed interface AppPreference<Pref, T> {
                 setter = { prefs, _ -> prefs },
             )
 
+        val HideLowRated =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.lab_hide_low_rated,
+                defaultValue = true,
+                getter = { !it.labShowLowRated },
+                setter = { prefs, value ->
+                    prefs.update { labShowLowRated = !value }
+                },
+                summaryOn = R.string.lab_hide_low_rated_on,
+                summaryOff = R.string.lab_hide_low_rated_off,
+            )
+
         val AutoCheckForUpdates =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.auto_check_for_updates,
@@ -1169,6 +1181,10 @@ sealed interface AppPreference<Pref, T> {
 
 val basicPreferences =
     listOf(
+        PreferenceGroup(
+            title = R.string.lab_browse,
+            preferences = listOf(AppPreference.HideLowRated),
+        ),
         PreferenceGroup(
             title = R.string.ui_interface,
             preferences =

@@ -1,0 +1,94 @@
+package com.github.damontecres.wholphin.util
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Interceptor
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import timber.log.Timber
+
+/**
+ * Wholphin Lab: hides movies and series rated under [MIN_RATING] (or without a
+ * rating) from browse rows, by changing Jellyfin requests on their way out.
+ *
+ * - `/Items` queries limited to movies and/or series get `minCommunityRating`,
+ *   so the server does the filtering and paging/counts stay right.
+ * - `/Items/Latest` (recently added) has no such parameter, so its JSON array
+ *   is filtered in place.
+ *
+ * Searches, favorites, specific ids and person (cast) pages are left alone.
+ */
+object LabRatingFilter : Interceptor {
+    const val MIN_RATING = 6.0
+
+    @Volatile
+    var enabled: Boolean = true
+
+    private val browseTypes = setOf("movie", "series")
+    private val skipParams = setOf("searchterm", "ids", "isfavorite", "personids", "person", "mincommunityrating")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        if (!enabled || request.method != "GET") return chain.proceed(request)
+        val url = request.url
+        val segments = url.pathSegments.filter { it.isNotEmpty() }.map { it.lowercase() }
+        val last = segments.lastOrNull() ?: return chain.proceed(request)
+        val paramNames = url.queryParameterNames.map { it.lowercase() }.toSet()
+        if (paramNames.any { it in skipParams }) return chain.proceed(request)
+
+        val types =
+            url.queryParameterNames
+                .filter { it.equals("includeItemTypes", ignoreCase = true) }
+                .flatMap { url.queryParameterValues(it) }
+                .filterNotNull()
+                .flatMap { it.split(',') }
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+
+        return when {
+            last == "items" && types.isNotEmpty() && types.all { it in browseTypes } -> {
+                val newUrl =
+                    url
+                        .newBuilder()
+                        .addQueryParameter("minCommunityRating", MIN_RATING.toString())
+                        .build()
+                chain.proceed(request.newBuilder().url(newUrl).build())
+            }
+
+            last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> {
+                filterLatest(chain.proceed(request))
+            }
+
+            else -> {
+                chain.proceed(request)
+            }
+        }
+    }
+
+    private fun filterLatest(response: Response): Response {
+        if (!response.isSuccessful) return response
+        val contentType = response.body.contentType()
+        val text = response.body.string()
+        val filtered =
+            try {
+                val array = json.parseToJsonElement(text) as? JsonArray
+                array
+                    ?.filter { el ->
+                        val obj = el as? JsonObject ?: return@filter true
+                        val type = obj["Type"]?.jsonPrimitive?.contentOrNull?.lowercase()
+                        if (type !in browseTypes) return@filter true
+                        val rating = obj["CommunityRating"]?.jsonPrimitive?.doubleOrNull
+                        rating != null && rating >= MIN_RATING
+                    }?.let { JsonArray(it).toString() }
+            } catch (ex: Exception) {
+                Timber.w(ex, "LabRatingFilter: could not filter latest items")
+                null
+            }
+        return response.newBuilder().body((filtered ?: text).toResponseBody(contentType)).build()
+    }
+}

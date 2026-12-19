@@ -1,5 +1,12 @@
 package com.github.damontecres.wholphin.services.hilt
 
+import androidx.datastore.core.DataStore
+import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.util.LabRatingFilter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import android.content.Context
 import androidx.work.WorkManager
 import com.github.damontecres.wholphin.BuildConfig
@@ -91,12 +98,18 @@ object AppModule {
     @StandardOkHttpClient
     @Provides
     @Singleton
-    fun okHttpClient() =
-        OkHttpClient
+    fun okHttpClient(preferences: DataStore<AppPreferences>): OkHttpClient {
+        // Wholphin Lab: keep the rating filter in sync with the setting
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            preferences.data
+                .catch { Timber.w(it, "LabRatingFilter: preferences unavailable") }
+                .collect { LabRatingFilter.enabled = !it.labShowLowRated }
+        }
+        return OkHttpClient
             .Builder()
-            .apply {
-                // TODO user agent, timeouts, logging, etc
-            }.build()
+            .addInterceptor(LabRatingFilter)
+            .build()
+    }
 
     @AuthOkHttpClient
     @Provides
