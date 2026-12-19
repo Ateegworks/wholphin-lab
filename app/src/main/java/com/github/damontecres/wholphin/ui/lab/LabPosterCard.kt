@@ -82,7 +82,7 @@ fun LabPosterCard(
     interactionSource: MutableInteractionSource? = null,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = if (fillAspectRatio != null) modifier.fillMaxWidth() else modifier.width(width),
     ) {
         Card(
@@ -106,13 +106,26 @@ fun LabPosterCard(
         ) {
             LabCardFace(model)
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            model.sourceLabel?.let { LabSourcePill(it) }
-            model.note?.let {
-                Text(it, fontSize = 12.sp, color = LabColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (model.title.isNotBlank()) {
+                Text(
+                    text = model.title,
+                    color = LabColors.Text,
+                    fontSize = 14.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                model.sourceLabel?.let { LabSourcePill(it) }
+                (model.note ?: model.meta)?.let {
+                    Text(it, fontSize = 12.sp, color = LabColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -161,8 +174,8 @@ private fun LabCardFace(model: LabCardModel) {
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .fillMaxHeight(0.55f)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000)))),
+                .fillMaxHeight(0.3f)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))),
         )
         // Top row: ratings, watched / unwatched
         Row(
@@ -237,53 +250,23 @@ private fun LabCardFace(model: LabCardModel) {
                 )
             }
         }
-        // Bottom: title, then meta with the runtime pill on the right
+        // Runtime pill bottom-right (title and meta sit under the card, the artwork already has the name)
         val hasProgress = model.progress != null && model.progress > 0f && model.progress < 1f
-        Column(
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-            modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(start = 10.dp, end = 8.dp, bottom = if (hasProgress) 12.dp else 9.dp),
-        ) {
+        model.runtime?.let {
             Text(
-                text = model.title,
+                text = it,
                 color = LabColors.Text,
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 8.dp, bottom = if (hasProgress) 12.dp else 8.dp)
+                        .background(Color(0xB8000000), RoundedCornerShape(5.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = model.meta ?: "",
-                    color = Color(0xC7FFFFFF),
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                model.runtime?.let {
-                    Text(
-                        text = it,
-                        color = LabColors.Text,
-                        fontSize = 11.sp,
-                        lineHeight = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier =
-                            Modifier
-                                .background(Color(0xB8000000), RoundedCornerShape(5.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-            }
         }
         if (hasProgress) {
             Box(
@@ -312,18 +295,11 @@ fun labCardModel(
     val badges = labBadgeData(item)
     val data = item.data
     val isEpisode = item.type == BaseItemKind.EPISODE
-    val typeLabel =
-        when (item.type) {
-            BaseItemKind.MOVIE -> "Movie"
-            BaseItemKind.SERIES -> "Series"
-            BaseItemKind.BOX_SET -> "Collection"
-            else -> null
-        }
     val meta =
         if (isEpisode) {
             item.subtitle
         } else {
-            listOfNotNull(data.productionYear?.toString(), typeLabel, data.childCount?.takeIf { item.type == BaseItemKind.SERIES }?.let { if (it == 1) "1 season" else "$it seasons" })
+            listOfNotNull(data.productionYear?.toString(), data.childCount?.takeIf { item.type == BaseItemKind.SERIES }?.let { if (it == 1) "1 season" else "$it seasons" })
                 .joinToString(" · ")
                 .ifBlank { null }
         }

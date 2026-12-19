@@ -1,5 +1,10 @@
 package com.github.damontecres.wholphin.ui.lab
 
+import androidx.compose.foundation.layout.Column
+import androidx.tv.material3.Icon
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,8 +50,9 @@ data class LabNavItem(
 )
 
 /**
- * Wholphin Lab top navigation bar: logo, text tabs and the profile button.
- * Focus entering the bar lands on the selected tab.
+ * Wholphin Lab top navigation bar, compact TV style: logo, a Search icon,
+ * text tabs, then Settings and the profile on the right. Focus entering the
+ * bar lands on the selected tab.
  */
 @Composable
 fun LabTopNav(
@@ -54,30 +60,49 @@ fun LabTopNav(
     profileInitial: String,
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    trailing: @Composable () -> Unit = {},
+    onSearchClick: (() -> Unit)? = null,
+    onSettingsClick: (() -> Unit)? = null,
+    searchSelected: Boolean = false,
 ) {
     val requesters = remember(items.size) { List(items.size) { FocusRequester() } }
-    val selectedIndex = items.indexOfFirst { it.selected }.coerceAtLeast(0)
+    val searchRequester = remember { FocusRequester() }
+    val selectedIndex = items.indexOfFirst { it.selected }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(LabDimens.topNavHeight)
-                .background(LabColors.Background)
-                .padding(horizontal = LabDimens.pagePadding),
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(LabColors.Background, LabColors.Background.copy(alpha = 0f)),
+                    ),
+                ).padding(horizontal = LabDimens.pagePadding)
+                .focusGroup()
+                .focusProperties {
+                    onEnter = {
+                        if (searchSelected) {
+                            searchRequester.tryRequestFocus()
+                        } else {
+                            requesters.getOrNull(selectedIndex.coerceAtLeast(0))?.tryRequestFocus()
+                        }
+                    }
+                },
     ) {
         LabLogo()
+        onSearchClick?.let {
+            LabIconButton(
+                icon = Icons.Default.Search,
+                description = "Search",
+                selected = searchSelected,
+                onClick = it,
+                modifier = Modifier.focusRequester(searchRequester),
+            )
+        }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .focusGroup()
-                    .focusProperties {
-                        onEnter = { requesters.getOrNull(selectedIndex)?.tryRequestFocus() }
-                    },
         ) {
             items.forEachIndexed { index, item ->
                 LabNavTab(
@@ -87,7 +112,9 @@ fun LabTopNav(
             }
         }
         Spacer(Modifier.weight(1f))
-        trailing()
+        onSettingsClick?.let {
+            LabIconButton(icon = Icons.Default.Settings, description = "Settings", selected = false, onClick = it)
+        }
         Surface(
             onClick = onProfileClick,
             shape = ClickableSurfaceDefaults.shape(CircleShape),
@@ -102,15 +129,42 @@ fun LabTopNav(
                 ClickableSurfaceDefaults.border(
                     focusedBorder =
                         androidx.tv.material3.Border(
-                            androidx.compose.foundation.BorderStroke(3.dp, LabColors.Accent),
+                            androidx.compose.foundation.BorderStroke(2.dp, LabColors.Accent),
                         ),
                 ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-            modifier = Modifier.size(38.dp),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+            modifier = Modifier.size(28.dp),
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp)) {
-                Text(profileInitial, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp)) {
+                Text(profileInitial, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+@Composable
+private fun LabIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = if (selected) LabColors.SelectedTab else androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = if (selected) LabColors.OnSelectedTab else LabColors.TextSoft,
+                focusedContainerColor = LabColors.Accent,
+                focusedContentColor = LabColors.OnAccent,
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
+        modifier = modifier.size(30.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(30.dp)) {
+            Icon(icon, contentDescription = description, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -122,23 +176,34 @@ private fun LabNavTab(
 ) {
     Surface(
         onClick = item.onClick,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = if (item.selected) LabColors.SelectedTab else androidx.compose.ui.graphics.Color.Transparent,
-                contentColor = if (item.selected) LabColors.OnSelectedTab else LabColors.TextSoft,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = if (item.selected) LabColors.Text else LabColors.TextMuted,
                 focusedContainerColor = LabColors.Accent,
                 focusedContentColor = LabColors.OnAccent,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
         modifier = modifier,
     ) {
-        Text(
-            text = item.label,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = item.label,
+                fontSize = 13.sp,
+                fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Medium,
+            )
+            // Selected tab: small accent underline (stays visible when focus is elsewhere)
+            Box(
+                Modifier
+                    .padding(top = 2.dp)
+                    .size(width = 16.dp, height = 2.dp)
+                    .background(if (item.selected) LabColors.Accent else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(1.dp)),
+            )
+        }
     }
 }
 
@@ -146,10 +211,10 @@ private fun LabNavTab(
 fun LabLogo(modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
     ) {
-        Canvas(Modifier.size(26.dp)) {
+        Canvas(Modifier.size(20.dp)) {
             val s = size.minDimension
             drawRoundRect(
                 color = LabColors.Accent,
@@ -167,7 +232,7 @@ fun LabLogo(modifier: Modifier = Modifier) {
                 }
             drawPath(p, LabColors.Accent)
         }
-        Text("Wholphin Lab", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = LabColors.Text)
+        Text("Wholphin Lab", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = LabColors.Text)
         Spacer(Modifier.width(4.dp))
     }
 }

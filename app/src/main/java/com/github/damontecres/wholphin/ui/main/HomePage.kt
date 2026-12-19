@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.main
 
+import com.github.damontecres.wholphin.ui.lab.LabHomeDiscoverViewModel
+import com.github.damontecres.wholphin.ui.lab.labDiscoverRows
 import com.github.damontecres.wholphin.ui.lab.LabHero
 import com.github.damontecres.wholphin.ui.lab.LabItemCard
 import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
@@ -104,8 +106,10 @@ fun HomePage(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     playlistViewModel: AddPlaylistViewModel = hiltViewModel(),
+    labDiscoverViewModel: LabHomeDiscoverViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val labDiscover by labDiscoverViewModel.state.collectAsState()
     LifecycleStartEffect(Unit) {
         viewModel.init()
         onStopOrDispose { }
@@ -230,6 +234,7 @@ fun HomePage(
                 showViewMore = true,
                 onClickViewMore = onClickViewMore,
                 modifier = modifier,
+                extraRows = { labDiscoverRows(labDiscover, labDiscoverViewModel) },
             )
             overviewDialog?.let { info ->
                 ItemDetailsDialog(
@@ -306,6 +311,7 @@ fun HomePageContent(
         }
     },
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
+    extraRows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
 ) {
     val focusedItem =
         remember(homeRows, position) {
@@ -522,6 +528,7 @@ fun HomePageContent(
                             }
                         }
                     }
+                    extraRows()
                 }
             }
         }

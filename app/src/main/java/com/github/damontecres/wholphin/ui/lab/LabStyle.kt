@@ -27,7 +27,7 @@ object LabColors {
 }
 
 object LabDimens {
-    val topNavHeight = 64.dp
+    val topNavHeight = 44.dp
     val pagePadding = 40.dp
     val posterWidth = 150.dp
     val posterHeight = 225.dp

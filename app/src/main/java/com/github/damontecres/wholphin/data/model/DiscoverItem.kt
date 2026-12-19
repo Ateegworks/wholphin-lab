@@ -105,6 +105,8 @@ data class DiscoverItem(
     val backDropUrl: String?,
     val logoUrl: String?,
     val jellyfinItemId: UUID?,
+    // Wholphin Lab: TMDB vote average (0-10) when the source provides it
+    val voteAverage: Double? = null,
 ) : CardGridItem {
     override val gridId: String get() = id.toString()
     override val playable: Boolean = false
