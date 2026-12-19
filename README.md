@@ -4,6 +4,7 @@ Personal test build of [Wholphin](https://github.com/damontecres/Wholphin) for a
 
 - Builds: every push to `main` runs `.github/workflows/lab.yml` and publishes a `lab-N` release with signed APKs (`WholphinLab-armeabi-v7a.apk` for the TV).
 - Signing: repository secrets `KEY_ALIAS`, `KEY_PASSWORD`, `KEY_STORE_PASSWORD`, `SIGNING_KEY`. Keep the keystore backup: a new key means uninstalling to update.
+- Updates: the in-app updater reads `releases/latest` of this repo and picks `WholphinLab-<abi>.apk`; release titles are the `git describe` version so it can compare them.
 - Base: upstream `v1.1.2`. Upstream remote: `https://github.com/damontecres/Wholphin.git`.
 
 ---
