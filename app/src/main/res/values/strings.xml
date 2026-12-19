@@ -636,6 +636,7 @@
         <item>@string/black</item>
         <item>@string/red</item>
         <item>@string/brown</item>
+        <item>@string/lab_theme</item>
     </string-array>
 
     <string name="skip_ignore">Ignore</string>
@@ -986,6 +987,7 @@
     <string name="home_settings_source_web">User web client</string>
     <string name="managed_by_server">Managed by server</string>
     <string name="error">Error</string>
+    <string name="lab_theme">Wholphin Lab</string>
     <string name="lab_browse">Browse (Wholphin Lab)</string>
     <string name="lab_hide_low_rated">Hide titles rated under 6</string>
     <string name="lab_hide_low_rated_on">Movies and series rated under 6 or without a rating are hidden from home and library rows. Search still shows everything.</string>

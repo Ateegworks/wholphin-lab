@@ -1,5 +1,10 @@
 package com.github.damontecres.wholphin.ui.nav
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import com.github.damontecres.wholphin.ui.lab.LabNavItem
+import com.github.damontecres.wholphin.ui.lab.LabTopNav
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -264,6 +269,9 @@ data class ServerNavDrawerItem(
     }
 }
 
+/** Wholphin Lab: use the top navigation bar instead of the side drawer */
+const val LAB_TOP_NAV = true
+
 private const val HOME_INDEX = -1
 private const val SEARCH_INDEX = -2
 private const val NOW_PLAYING_INDEX = -3
@@ -295,7 +303,7 @@ fun NavDrawer(
     val focusRequester = remember { FocusRequester() }
 
     // If the user presses back while on the home page, open the nav drawer, another back press will quit the app
-    BackHandler(enabled = (drawerState.currentValue == DrawerValue.Closed && destination is Destination.Home)) {
+    BackHandler(enabled = !LAB_TOP_NAV && (drawerState.currentValue == DrawerValue.Closed && destination is Destination.Home)) {
         drawerState.setValue(DrawerValue.Open)
         focusRequester.requestFocus()
     }
@@ -326,6 +334,72 @@ fun NavDrawer(
                 visibilityThreshold = IntOffset.VisibilityThreshold,
             ),
     )
+
+    if (LAB_TOP_NAV) {
+        val labNavFocus = remember { FocusRequester() }
+        var navHasFocus by remember { mutableStateOf(false) }
+        // Back on the home page moves focus up to the top bar; a second back leaves the app
+        BackHandler(enabled = destination is Destination.Home && !navHasFocus) {
+            labNavFocus.tryRequestFocus()
+        }
+        val labItems =
+            buildList {
+                add(
+                    LabNavItem("home", stringResource(R.string.home), selectedIndex == HOME_INDEX) {
+                        viewModel.setIndex(HOME_INDEX)
+                        if (destination is Destination.Home) {
+                            viewModel.navigationManager.reloadHome()
+                            onClearBackdrop.invoke()
+                        } else {
+                            viewModel.navigationManager.goToHome()
+                        }
+                    },
+                )
+                add(
+                    LabNavItem("search", stringResource(R.string.search), selectedIndex == SEARCH_INDEX) {
+                        viewModel.setIndex(SEARCH_INDEX)
+                        viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
+                    },
+                )
+                serviceState.items.forEachIndexed { index, item ->
+                    val label =
+                        if (item is NavDrawerItem.Favorites) "My List" else item.name(context)
+                    add(
+                        LabNavItem(item.id, label, selectedIndex == index) {
+                            viewModel.onClickDrawerItem(index, item)
+                        },
+                    )
+                }
+                add(
+                    LabNavItem("settings", stringResource(R.string.settings), destination is Destination.Settings) {
+                        viewModel.navigationManager.navigateTo(Destination.Settings(PreferenceScreenOption.BASIC))
+                    },
+                )
+            }
+        Column(modifier = modifier) {
+            LabTopNav(
+                items = labItems,
+                profileInitial = (user.name ?: "?").take(1).uppercase(),
+                onProfileClick = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
+                modifier =
+                    Modifier
+                        .focusRequester(labNavFocus)
+                        .onFocusChanged { navHasFocus = it.hasFocus },
+            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                DestinationContent(
+                    destination = destination,
+                    preferences = preferences,
+                    onClearBackdrop = onClearBackdrop,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = 24.dp, end = 16.dp),
+                )
+            }
+        }
+        return
+    }
 
     ModalNavigationDrawer(
         modifier = modifier,
@@ -776,6 +850,7 @@ fun navItemColor(
                     AppThemeColors.ORANGE,
                     AppThemeColors.RED,
                     AppThemeColors.BROWN,
+                    AppThemeColors.LAB,
                     -> MaterialTheme.colorScheme.border
 
                     AppThemeColors.BOLD_BLUE,

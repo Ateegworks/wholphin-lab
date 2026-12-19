@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.main
 
+import com.github.damontecres.wholphin.ui.lab.LabItemCard
+import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -690,7 +692,16 @@ fun HomePageCardContent(
                         viewOptions.contentScale.scale
                     }
                 }
-            if (viewOptions.showTitles) {
+            if (LAB_CARDS) {
+                LabItemCard(
+                    item = item,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    modifier = modifier,
+                    wide = ratio > 1f,
+                    height = viewOptions.heightDp.dp,
+                )
+            } else if (viewOptions.showTitles) {
                 BannerCardWithTitle(
                     title = item?.title,
                     subtitle = item?.subtitle,
