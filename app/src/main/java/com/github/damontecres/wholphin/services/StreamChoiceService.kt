@@ -580,11 +580,17 @@ fun getPreferredLanguage(
                 throw IllegalArgumentException("Only audio or subtitle supported, not $type")
             }
         }
-    return when (pref) {
-        UserProfileSettings.USE_USER_PROFILE -> profileLang
-        UserProfileSettings.PREFER_ANY_LANGUAGE -> null
-        else -> pref
-    }?.takeIf { it.isNotNullOrBlank() }
+    val chosen =
+        when (pref) {
+            UserProfileSettings.USE_USER_PROFILE -> profileLang
+            UserProfileSettings.PREFER_ANY_LANGUAGE -> null
+            else -> pref
+        }?.takeIf { it.isNotNullOrBlank() }
+    // Wholphin Lab: Arabic subtitles by default when nothing else was chosen
+    if (chosen == null && type == MediaStreamType.SUBTITLE && pref != UserProfileSettings.PREFER_ANY_LANGUAGE) {
+        return "ara"
+    }
+    return chosen
 }
 
 /**

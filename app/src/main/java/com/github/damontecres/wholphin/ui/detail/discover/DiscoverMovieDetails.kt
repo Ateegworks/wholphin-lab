@@ -261,6 +261,14 @@ fun DiscoverMovieDetailsContent(
                                 .padding(bottom = 16.dp)
                                 .focusRequester(focusRequesters[HEADER_ROW]),
                     )
+                    movie.id?.let { tmdbId ->
+                        com.github.damontecres.wholphin.ui.lab.LabTitleExtras(
+                            tmdbId = tmdbId,
+                            type = com.github.damontecres.wholphin.data.model.SeerrItemType.MOVIE,
+                            title = movie.title,
+                            modifier = Modifier.padding(start = HeaderUtils.startPadding, bottom = 12.dp),
+                        )
+                    }
                 }
             }
             if (people.isNotEmpty()) {

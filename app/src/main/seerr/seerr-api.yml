@@ -75,6 +75,8 @@ components:
           type: string
         type:
           type: string
+        mediaType:
+          type: string
         title:
           type: string
         media:
@@ -4767,6 +4769,10 @@ paths:
                           type: string
                         title:
                           type: string
+                        tmdbId:
+                          type: integer
+                        mediaType:
+                          type: string
   /user/{userId}/settings/main:
     get:
       summary: Get general settings for a user
@@ -6062,6 +6068,10 @@ paths:
                         type:
                           type: string
                         title:
+                          type: string
+                        tmdbId:
+                          type: integer
+                        mediaType:
                           type: string
   /request:
     get:

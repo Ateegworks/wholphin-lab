@@ -301,6 +301,14 @@ fun DiscoverSeriesDetailsContent(
                                     .padding(bottom = 16.dp)
                                     .focusRequester(focusRequesters[HEADER_ROW]),
                         )
+                        series.id?.let { tmdbId ->
+                            com.github.damontecres.wholphin.ui.lab.LabTitleExtras(
+                                tmdbId = tmdbId,
+                                type = com.github.damontecres.wholphin.data.model.SeerrItemType.TV,
+                                title = series.name,
+                                modifier = Modifier.padding(start = HeaderUtils.startPadding, bottom = 12.dp),
+                            )
+                        }
                     }
                 }
 //                item {

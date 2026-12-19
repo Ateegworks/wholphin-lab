@@ -28,8 +28,11 @@ import timber.log.Timber
 import javax.inject.Inject
 
 data class LabHomeDiscoverState(
-    val rows: List<DiscoverRowData> = emptyList(),
-)
+    val watchLater: DiscoverRowData? = null,
+    val discoverRows: List<DiscoverRowData> = emptyList(),
+) {
+    val rows: List<DiscoverRowData> get() = listOfNotNull(watchLater) + discoverRows
+}
 
 /**
  * Wholphin Lab: discovery rows on the home page (from Seerr): trending,
@@ -41,6 +44,7 @@ class LabHomeDiscoverViewModel
     @Inject
     constructor(
         private val seerrService: SeerrService,
+        private val watchLaterService: LabWatchLaterService,
         val navigationManager: NavigationManager,
     ) : ViewModel() {
         val state = MutableStateFlow(LabHomeDiscoverState())
@@ -54,6 +58,21 @@ class LabHomeDiscoverViewModel
                 } catch (ex: Exception) {
                     Timber.w(ex, "Lab discover: Seerr not available")
                     return@launchIO
+                }
+                viewModelScope.launchIO {
+                    // Watch later row: reload whenever the list changes
+                    watchLaterService.version.collect {
+                        val row =
+                            try {
+                                watchLaterService.items().takeIf { it.isNotEmpty() }?.let { items ->
+                                    DiscoverRowData(StringStringProvider("Watch later"), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN)
+                                }
+                            } catch (ex: Exception) {
+                                Timber.w(ex, "Lab watch later row failed")
+                                null
+                            }
+                        state.update { it.copy(watchLater = row) }
+                    }
                 }
                 val sources =
                     listOf(
@@ -71,11 +90,13 @@ class LabHomeDiscoverViewModel
                             null
                         }
                     }
-                state.update { it.copy(rows = rows) }
+                state.update { it.copy(discoverRows = rows) }
             }
         }
 
         private fun passesRating(item: DiscoverItem): Boolean {
+            // Known titles only: TMDB vote count is roughly a tenth of IMDb's, so 150 TMDB votes ~ 1,000+ IMDb votes.
+            if ((item.voteCount ?: 0) < LAB_MIN_VOTES) return false
             if (!LabRatingFilter.enabled) return true
             val rating = item.voteAverage ?: return false
             return rating >= 6.0
@@ -99,7 +120,7 @@ fun LazyListScope.labDiscoverRows(
                 onLongClickItem = { _, _ -> },
                 onCardFocus = {},
                 focusRequester = focusRequester,
-                enableViewMore = true,
+                enableViewMore = row.type != DiscoverRequestType.UNKNOWN,
                 onClickViewMore = { viewModel.more(row.type) },
                 modifier =
                     Modifier
@@ -109,3 +130,5 @@ fun LazyListScope.labDiscoverRows(
         }
     }
 }
+
+const val LAB_MIN_VOTES = 150
