@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
     steps:
       - name: Checkout the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -53,7 +54,8 @@ jobs:
         run: |
           # Each build gets a higher version code so updates install over the old one
           export LAB_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
-          ./gradlew assembleDefaultRelease
+          set -o pipefail
+          ./gradlew assembleDefaultRelease --stacktrace 2>&1 | tee build.log
       - name: Verify signatures
         run: |
           find app/build/outputs/apk -name '*.apk' -print0 | xargs -0 -n1 ${{ env.ANDROID_SDK_ROOT }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}/apksigner verify --print-certs
@@ -77,3 +79,16 @@ jobs:
             app/build/outputs/apk/default/release/WholphinLab-armeabi-v7a.apk \
             app/build/outputs/apk/default/release/WholphinLab-arm64-v8a.apk \
             app/build/outputs/apk/default/release/WholphinLab.apk
+      - name: Report failure in an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "Build run ${{ github.run_number }} failed on ${GITHUB_SHA::8}."
+            echo
+            echo '```'
+            if [ -f build.log ]; then grep -n -E "FAILURE|What went wrong|error:|e: |Exception" build.log | head -40; echo '...'; tail -80 build.log; else echo "Failed before the Gradle build started (setup or tag fetch step)."; fi
+            echo '```'
+          } > report.md
+          gh issue create --title "Build ${{ github.run_number }} failed" --body-file report.md --label build-failure || gh issue create --title "Build ${{ github.run_number }} failed" --body-file report.md
