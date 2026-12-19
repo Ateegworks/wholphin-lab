@@ -47,13 +47,14 @@ class LabHomeDiscoverViewModel
 
         init {
             viewModelScope.launchIO {
-                val active =
-                    try {
-                        seerrService.active.first()
-                    } catch (ex: Exception) {
-                        false
-                    }
-                if (!active) return@launchIO
+                // Seerr connects in the background after sign-in: wait until it is
+                // connected instead of checking once (it is usually false at start)
+                try {
+                    seerrService.active.first { it }
+                } catch (ex: Exception) {
+                    Timber.w(ex, "Lab discover: Seerr not available")
+                    return@launchIO
+                }
                 val sources =
                     listOf(
                         Triple("Trending this week", DiscoverRequestType.TRENDING, suspend { seerrService.trending() }),
