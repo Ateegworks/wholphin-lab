@@ -82,13 +82,17 @@ fun labHeroModel(item: BaseItem): LabHeroModel {
 fun LabHero(
     model: LabHeroModel?,
     modifier: Modifier = Modifier,
+    showOverview: Boolean = true,
+    widthFraction: Float = .62f,
+    contentPadding: androidx.compose.foundation.layout.PaddingValues =
+        androidx.compose.foundation.layout.PaddingValues(start = LabDimens.pagePadding - 24.dp, top = 18.dp, bottom = 8.dp),
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier =
             modifier
-                .fillMaxWidth(.62f)
-                .padding(start = LabDimens.pagePadding - 24.dp, top = 18.dp, bottom = 8.dp),
+                .fillMaxWidth(widthFraction)
+                .padding(contentPadding),
     ) {
         if (model == null) {
             Column(Modifier.height(150.dp)) {}
@@ -157,6 +161,7 @@ fun LabHero(
                 Text(it, fontSize = 14.sp, color = LabColors.TextSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        if (!showOverview) return
         Text(
             text = model.overview ?: "",
             fontSize = 14.sp,
@@ -176,4 +181,20 @@ fun LabHero(
 ) {
     val model = remember(item?.id, item?.data?.userData) { item?.let(::labHeroModel) }
     LabHero(model, modifier)
+}
+
+/** Title block for detail pages: pills, big title, rating chips and meta. */
+@Composable
+fun LabDetailTitle(
+    item: BaseItem,
+    modifier: Modifier = Modifier,
+) {
+    val model = remember(item.id, item.data.userData) { labHeroModel(item) }
+    LabHero(
+        model = model,
+        modifier = modifier,
+        showOverview = false,
+        widthFraction = .8f,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 4.dp, bottom = 6.dp),
+    )
 }

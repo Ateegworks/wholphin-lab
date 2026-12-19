@@ -38,3 +38,14 @@ object LabDimens {
 
 /** Wholphin Lab: use the prototype card style on home rows */
 const val LAB_CARDS = true
+
+/** Item types drawn with the Lab card */
+val labCardTypes =
+    setOf(
+        org.jellyfin.sdk.model.api.BaseItemKind.MOVIE,
+        org.jellyfin.sdk.model.api.BaseItemKind.SERIES,
+        org.jellyfin.sdk.model.api.BaseItemKind.SEASON,
+        org.jellyfin.sdk.model.api.BaseItemKind.EPISODE,
+        org.jellyfin.sdk.model.api.BaseItemKind.BOX_SET,
+        org.jellyfin.sdk.model.api.BaseItemKind.VIDEO,
+    )

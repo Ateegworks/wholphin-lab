@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.detail.series
 
+import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
+import com.github.damontecres.wholphin.ui.lab.LabDetailTitle
 import android.content.res.Resources
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -661,23 +663,29 @@ fun SeriesDetailsHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier,
     ) {
-        TitleOrLogo(
-            item = series,
-            showLogo = showLogo,
-            modifier =
-                Modifier
-                    .fillMaxWidth(.75f)
-                    .padding(start = HeaderUtils.startPadding),
-        )
+        if (LAB_CARDS) {
+            LabDetailTitle(series)
+        } else {
+            TitleOrLogo(
+                item = series,
+                showLogo = showLogo,
+                modifier =
+                    Modifier
+                        .fillMaxWidth(.75f)
+                        .padding(start = HeaderUtils.startPadding),
+            )
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth(.60f),
         ) {
-            QuickDetails(
-                series.ui.quickDetails,
-                null,
-                Modifier.padding(start = HeaderUtils.startPadding),
-            )
+            if (!LAB_CARDS) {
+                QuickDetails(
+                    series.ui.quickDetails,
+                    null,
+                    Modifier.padding(start = HeaderUtils.startPadding),
+                )
+            }
             dto.studios?.let {
                 val studios = remember { series.studioNames }
                 GenreText(
@@ -686,8 +694,10 @@ fun SeriesDetailsHeader(
                     modifier = Modifier.padding(start = HeaderUtils.startPadding),
                 )
             }
-            dto.genres?.letNotEmpty {
-                GenreText(it, Modifier.padding(start = HeaderUtils.startPadding, bottom = 4.dp))
+            if (!LAB_CARDS) {
+                dto.genres?.letNotEmpty {
+                    GenreText(it, Modifier.padding(start = HeaderUtils.startPadding, bottom = 4.dp))
+                }
             }
             dto.overview?.let { overview ->
                 OverviewText(

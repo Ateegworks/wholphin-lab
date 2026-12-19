@@ -1,5 +1,8 @@
 package com.github.damontecres.wholphin.ui.cards
 
+import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
+import com.github.damontecres.wholphin.ui.lab.LabItemCard
+import com.github.damontecres.wholphin.ui.lab.labCardTypes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -50,6 +53,18 @@ fun GridCard(
     fillWidth: Int? = null,
     fillHeight: Int? = null,
 ) {
+    if (LAB_CARDS && item != null && item.type in labCardTypes) {
+        LabItemCard(
+            item = item,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = modifier,
+            wide = imageAspectRatio > 1f,
+            fillWidth = true,
+            interactionSource = interactionSource,
+        )
+        return
+    }
     val dto = item?.data
     val focused by interactionSource.collectIsFocusedAsState()
     var focusedAfterDelay by remember { mutableStateOf(false) }

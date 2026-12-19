@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.lab
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -76,14 +78,17 @@ fun LabPosterCard(
     modifier: Modifier = Modifier,
     width: Dp = LabDimens.posterWidth,
     height: Dp = LabDimens.posterHeight,
+    fillAspectRatio: Float? = null,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.width(width),
+        modifier = if (fillAspectRatio != null) modifier.fillMaxWidth() else modifier.width(width),
     ) {
         Card(
             onClick = onClick,
             onLongClick = onLongClick,
+            interactionSource = interactionSource,
             shape = CardDefaults.shape(RoundedCornerShape(LabDimens.cardRadius)),
             colors = CardDefaults.colors(containerColor = model.placeholder),
             scale = CardDefaults.scale(focusedScale = 1.05f),
@@ -92,7 +97,12 @@ fun LabPosterCard(
                     focusedBorder = Border(BorderStroke(3.dp, LabColors.Accent), shape = RoundedCornerShape(LabDimens.cardRadius)),
                 ),
             glow = CardDefaults.glow(),
-            modifier = Modifier.size(width, height),
+            modifier =
+                if (fillAspectRatio != null) {
+                    Modifier.fillMaxWidth().aspectRatio(fillAspectRatio)
+                } else {
+                    Modifier.size(width, height)
+                },
         ) {
             LabCardFace(model)
         }
@@ -352,7 +362,10 @@ fun LabItemCard(
     modifier: Modifier = Modifier,
     wide: Boolean = item?.type == BaseItemKind.EPISODE,
     height: Dp = if (wide) LabDimens.wideHeight else LabDimens.posterHeight,
+    fillWidth: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val fillRatio = if (fillWidth) (if (wide) 16f / 9f else 2f / 3f) else null
     val width = if (wide) height * (16f / 9f) else height * (2f / 3f)
     if (item == null) {
         LabPosterCard(
@@ -362,6 +375,8 @@ fun LabItemCard(
             modifier = modifier,
             width = width,
             height = height,
+            fillAspectRatio = fillRatio,
+            interactionSource = interactionSource,
         )
         return
     }
@@ -384,5 +399,7 @@ fun LabItemCard(
         modifier = modifier,
         width = width,
         height = height,
+        fillAspectRatio = fillRatio,
+        interactionSource = interactionSource,
     )
 }
