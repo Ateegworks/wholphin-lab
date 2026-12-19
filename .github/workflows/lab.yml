@@ -40,6 +40,11 @@ jobs:
         run: git fetch --no-tags https://github.com/damontecres/Wholphin.git 'refs/tags/v*:refs/tags/v*'
       - name: Setup
         uses: ./.github/actions/setup
+      - name: Add swap (R8 can exhaust runner memory)
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 10G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          free -m; df -h /
       - name: Build release APK
         env:
           KEY_ALIAS: "${{ secrets.KEY_ALIAS }}"
@@ -63,8 +68,10 @@ jobs:
           fi
           # Each build gets a higher version code so updates install over the old one
           export LAB_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          # Log memory every 30 s so a killed runner leaves a trace
+          (while true; do echo "[mem] $(free -m | awk '/Mem/{print "used="$3"MB avail="$7"MB"} /Swap/{print "swap="$3"MB"}' | tr '\n' ' ')"; sleep 30; done) &
           set -o pipefail
-          ./gradlew assembleDefaultRelease --stacktrace 2>&1 | tee build.log
+          ./gradlew assembleDefaultRelease --stacktrace --max-workers=2 2>&1 | tee build.log
       - name: Verify signatures
         run: |
           find app/build/outputs/apk -name '*.apk' -print0 | xargs -0 -n1 ${{ env.ANDROID_SDK_ROOT }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}/apksigner verify --print-certs
