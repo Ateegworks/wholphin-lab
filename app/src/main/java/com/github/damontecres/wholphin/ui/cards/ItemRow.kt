@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.cards
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +135,8 @@ fun ItemRowTitle(
     modifier: Modifier = Modifier,
 ) = Text(
     text = title,
-    style = MaterialTheme.typography.titleLarge,
+    // Wholphin Lab: prototype row headers (20sp bold)
+    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
     color = MaterialTheme.colorScheme.onBackground,
     modifier = modifier.padding(start = 8.dp),
 )

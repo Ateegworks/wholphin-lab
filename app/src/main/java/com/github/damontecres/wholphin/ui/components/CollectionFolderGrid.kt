@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.components
 
+import com.github.damontecres.wholphin.ui.lab.LabActiveFilterPills
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -347,6 +348,11 @@ fun CollectionFolderHeader(
                                         Modifier.focusRequester(focusRequester),
                                     ),
                             onShow = onShowFilterDropdown,
+                        )
+                        LabActiveFilterPills(
+                            filterOptions = filterOptions,
+                            current = currentFilter,
+                            onFilterChange = onFilterChange,
                         )
                     }
                     ExpandableFaButton(

@@ -193,7 +193,7 @@ class AppPreferencesSerializer
 
         override suspend fun readFrom(input: InputStream): AppPreferences {
             try {
-                return AppPreferences.parseFrom(input)
+                return labMigrate(AppPreferences.parseFrom(input))
             } catch (exception: InvalidProtocolBufferException) {
                 throw CorruptionException("Cannot read proto.", exception)
             }
@@ -287,3 +287,22 @@ fun SubtitlePreferences.Builder.resetSubtitles() {
     edgeThickness = SubtitleSettings.EdgeThickness.defaultValue.toInt()
     imageSubtitleOpacity = SubtitleSettings.ImageOpacity.defaultValue.toInt()
 }
+
+/**
+ * Wholphin Lab: switch to the Lab theme once, on the first start of a Lab build.
+ * The flag is saved with the next preference write, so a later theme choice sticks.
+ */
+internal fun labMigrate(prefs: AppPreferences): AppPreferences =
+    if (prefs.labThemeApplied) {
+        prefs
+    } else {
+        prefs
+            .toBuilder()
+            .setLabThemeApplied(true)
+            .setInterfacePreferences(
+                prefs.interfacePreferences
+                    .toBuilder()
+                    .setAppThemeColors(AppThemeColors.LAB)
+                    .build(),
+            ).build()
+    }

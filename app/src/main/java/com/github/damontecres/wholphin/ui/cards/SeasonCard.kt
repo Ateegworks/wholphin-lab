@@ -1,5 +1,9 @@
 package com.github.damontecres.wholphin.ui.cards
 
+import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
+import com.github.damontecres.wholphin.ui.lab.LabDimens
+import com.github.damontecres.wholphin.ui.lab.LabItemCard
+import com.github.damontecres.wholphin.ui.lab.labCardTypes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -51,6 +55,18 @@ fun SeasonCard(
     showImageOverlay: Boolean = false,
     aspectRatio: Float = item?.aspectRatio ?: AspectRatios.TALL,
 ) {
+    if (LAB_CARDS && item != null && item.type in labCardTypes) {
+        LabItemCard(
+            item = item,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = modifier,
+            wide = aspectRatio > 1f,
+            height = if (imageHeight.isSpecified) imageHeight else LabDimens.posterHeight,
+            interactionSource = interactionSource,
+        )
+        return
+    }
     val imageUrl = rememberImageUrl(item, imageHeight, imageWidth)
     SeasonCard(
         title = item?.title,
