@@ -1,10 +1,11 @@
-# Wholphin Lab
+# Sahra (Wholphin Lab)
 
-Personal test build of [Wholphin](https://github.com/damontecres/Wholphin) for a Sony Android TV. It installs next to the official app (`com.ateegworks.wholphinlab`), so changes can be tried without touching the daily app.
+Sahra (سهرة) is a personal build of [Wholphin](https://github.com/damontecres/Wholphin) for a Sony Android TV. It installs next to the official app (`com.ateegworks.wholphinlab`), so changes can be tried without touching the daily app.
 
 - Builds: every push to `main` runs `.github/workflows/lab.yml` and publishes a `lab-N` release with signed APKs (`WholphinLab-armeabi-v7a.apk` for the TV).
 - Signing: repository secrets `KEY_ALIAS`, `KEY_PASSWORD`, `KEY_STORE_PASSWORD`, `SIGNING_KEY`. Keep the keystore backup: a new key means uninstalling to update.
 - Updates: the in-app updater reads `releases/latest` of this repo and picks `WholphinLab-<abi>.apk`; release titles are the `git describe` version so it can compare them.
+- Name: shown on the TV as "Sahra" (gold crescent + play logo). Package id and APK asset names stay `wholphinlab` so in-app updates keep working.
 - Base: upstream `v1.1.2`. Upstream remote: `https://github.com/damontecres/Wholphin.git`.
 
 ---
