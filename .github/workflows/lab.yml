@@ -70,6 +70,7 @@ jobs:
           export LAB_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
           # Log memory every 30 s so a killed runner leaves a trace
           (while true; do echo "[mem] $(free -m | awk '/Mem/{print "used="$3"MB avail="$7"MB"} /Swap/{print "swap="$3"MB"}' | tr '\n' ' ')"; sleep 30; done) &
+          MEMLOG=$!; trap 'kill $MEMLOG 2>/dev/null || true' EXIT
           set -o pipefail
           ./gradlew assembleDefaultRelease --stacktrace --max-workers=2 2>&1 | tee build.log
       - name: Verify signatures
