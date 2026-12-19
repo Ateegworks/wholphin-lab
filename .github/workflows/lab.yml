@@ -84,7 +84,7 @@ jobs:
           TAG="lab-${{ github.run_number }}"
           VERSION_NAME=$(git describe --tags --match 'v*' --long)
           printf 'Wholphin Lab build %s\n\nBased on %s, commit %s.\n\nInstall `WholphinLab-armeabi-v7a.apk` on the Sony TV.\n' "$TAG" "$VERSION_NAME" "${GITHUB_SHA::8}" > notes.txt
-          gh release create "$TAG" --title "$TAG ($VERSION_NAME)" --target "$GITHUB_SHA" -F notes.txt \
+          gh release create "$TAG" --title "$VERSION_NAME" --target "$GITHUB_SHA" -F notes.txt \
             app/build/outputs/apk/default/release/WholphinLab-armeabi-v7a.apk \
             app/build/outputs/apk/default/release/WholphinLab-arm64-v8a.apk \
             app/build/outputs/apk/default/release/WholphinLab.apk
