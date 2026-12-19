@@ -385,6 +385,12 @@ fun MovieDetailsContent(
                                 .padding(bottom = 16.dp)
                                 .focusRequester(focusRequesters[HEADER_ROW]),
                     )
+                    if (com.github.damontecres.wholphin.ui.lab.LAB_CARDS) {
+                        com.github.damontecres.wholphin.ui.lab.LabTitleExtras(
+                            item = movie,
+                            modifier = Modifier.padding(start = HeaderUtils.startPadding, bottom = 12.dp),
+                        )
+                    }
                 }
             }
             state.people.letNotEmpty { people ->

@@ -507,6 +507,12 @@ fun SeriesDetailsContent(
                             )
                         }
                     }
+                    if (LAB_CARDS) {
+                        com.github.damontecres.wholphin.ui.lab.LabTitleExtras(
+                            item = series,
+                            modifier = Modifier.padding(start = HeaderUtils.startPadding, bottom = 12.dp),
+                        )
+                    }
                 }
                 item {
                     ItemRow(

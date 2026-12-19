@@ -103,7 +103,7 @@ object AppModule {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             preferences.data
                 .catch { Timber.w(it, "LabRatingFilter: preferences unavailable") }
-                .collect { LabRatingFilter.enabled = !it.labShowLowRated }
+                .collect { com.github.damontecres.wholphin.util.LabSettings.update(it) }
         }
         return OkHttpClient
             .Builder()

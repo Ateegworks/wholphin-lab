@@ -40,11 +40,12 @@ internal fun PlaybackViewModel.getSubtitleStreams(mediaSource: MediaSourceInfo):
     return mediaSource.mediaStreams
         ?.filter { it.type == MediaStreamType.SUBTITLE }
         .let {
-            if (subtitleLanguagePreference.isNotNullOrBlank()) {
-                it?.sortedByDescending { it.language != null && subtitleLanguagePreference == it.language }
-            } else {
-                it
-            }
+            // Wholphin Lab: Arabic always first (then the profile language), stable order otherwise
+            val preferred = subtitleLanguagePreference?.takeIf { it.isNotNullOrBlank() }
+            it?.sortedWith(
+                compareByDescending<org.jellyfin.sdk.model.api.MediaStream> { s -> isArabic(s.language) }
+                    .thenByDescending { s -> preferred != null && s.language.equals(preferred, true) },
+            )
         }?.map {
             // TODO should use a string provider instead
             SimpleMediaStream.from(context.resources, it, true)
@@ -81,3 +82,7 @@ fun BaseItem.toMediaMetadata(imageUrl: String?): MediaMetadata =
                 else -> MediaMetadata.MEDIA_TYPE_VIDEO
             },
         ).build()
+
+/** Wholphin Lab: ISO 639-2/1 codes Jellyfin uses for Arabic. */
+internal fun isArabic(language: String?): Boolean =
+    language != null && (language.equals("ara", true) || language.equals("ar", true) || language.startsWith("ar-", true))

@@ -269,10 +269,50 @@ fun ContextMenu(
                 onClickPlayWith = { showPlayWithDialog = true },
             )
         }
+    // Wholphin Lab: Watch later + Hide for movies and series
+    val labContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.github.damontecres.wholphin.ui.lab.LabActions.loadWatchLater(labContext) }
+    val allDialogItems =
+        remember(dialogItems, item) {
+            if (item.type != BaseItemKind.MOVIE && item.type != BaseItemKind.SERIES) {
+                dialogItems
+            } else {
+                val tmdbId = with(com.github.damontecres.wholphin.ui.lab.LabActionsHelper) { item.tmdb() }
+                val seerrType =
+                    if (item.type == BaseItemKind.SERIES) {
+                        com.github.damontecres.wholphin.data.model.SeerrItemType.TV
+                    } else {
+                        com.github.damontecres.wholphin.data.model.SeerrItemType.MOVIE
+                    }
+                val inList = com.github.damontecres.wholphin.ui.lab.LabActions.isInWatchLater(labContext, tmdbId)
+                val hidden = com.github.damontecres.wholphin.util.LabHidden.isHidden(tmdbId, item.id)
+                val lab =
+                    listOf(
+                        DialogItem(
+                            if (inList) "Remove from Watch later" else "Add to Watch later",
+                            R.string.fa_clock,
+                            dismissOnClick = true,
+                        ) {
+                            com.github.damontecres.wholphin.ui.lab.LabActions
+                                .toggleWatchLater(labContext, tmdbId, seerrType, item.title)
+                        },
+                        DialogItem(
+                            if (hidden) "Show in suggestions again" else "Hide from suggestions",
+                            R.string.fa_eye_slash,
+                            dismissOnClick = true,
+                        ) {
+                            com.github.damontecres.wholphin.ui.lab.LabActions
+                                .toggleHidden(labContext, tmdbId, item.id, item.title)
+                        },
+                    )
+                val at = minOf(2, dialogItems.size)
+                dialogItems.take(at) + lab + dialogItems.drop(at)
+            }
+        }
     DialogPopup(
         showDialog = true,
         title = item.title ?: "",
-        dialogItems = dialogItems,
+        dialogItems = allDialogItems,
         onDismissRequest = onDismissRequest,
         dismissOnClick = false,
         waitToLoad = contextMenu.fromLongClick,

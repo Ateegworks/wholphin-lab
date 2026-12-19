@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
@@ -28,8 +30,11 @@ import timber.log.Timber
 import javax.inject.Inject
 
 data class LabHomeDiscoverState(
-    val rows: List<DiscoverRowData> = emptyList(),
-)
+    val watchLater: DiscoverRowData? = null,
+    val discoverRows: List<DiscoverRowData> = emptyList(),
+) {
+    val rows: List<DiscoverRowData> get() = listOfNotNull(watchLater) + discoverRows
+}
 
 /**
  * Wholphin Lab: discovery rows on the home page (from Seerr): trending,
@@ -41,19 +46,36 @@ class LabHomeDiscoverViewModel
     @Inject
     constructor(
         private val seerrService: SeerrService,
+        private val watchLaterService: LabWatchLaterService,
         val navigationManager: NavigationManager,
     ) : ViewModel() {
         val state = MutableStateFlow(LabHomeDiscoverState())
 
         init {
             viewModelScope.launchIO {
-                val active =
-                    try {
-                        seerrService.active.first()
-                    } catch (ex: Exception) {
-                        false
+                // Seerr connects in the background after sign-in: wait until it is
+                // connected instead of checking once (it is usually false at start)
+                try {
+                    seerrService.active.first { it }
+                } catch (ex: Exception) {
+                    Timber.w(ex, "Lab discover: Seerr not available")
+                    return@launchIO
+                }
+                viewModelScope.launchIO {
+                    // Watch later row: reload whenever the list changes
+                    watchLaterService.version.collect {
+                        val row =
+                            try {
+                                watchLaterService.items().takeIf { it.isNotEmpty() }?.let { items ->
+                                    DiscoverRowData(StringStringProvider("Watch later"), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN)
+                                }
+                            } catch (ex: Exception) {
+                                Timber.w(ex, "Lab watch later row failed")
+                                null
+                            }
+                        state.update { it.copy(watchLater = row) }
                     }
-                if (!active) return@launchIO
+                }
                 val sources =
                     listOf(
                         Triple("Trending this week", DiscoverRequestType.TRENDING, suspend { seerrService.trending() }),
@@ -70,11 +92,13 @@ class LabHomeDiscoverViewModel
                             null
                         }
                     }
-                state.update { it.copy(rows = rows) }
+                state.update { it.copy(discoverRows = rows) }
             }
         }
 
         private fun passesRating(item: DiscoverItem): Boolean {
+            // Known titles only: TMDB vote count is roughly a tenth of IMDb's, so 150 TMDB votes ~ 1,000+ IMDb votes.
+            if ((item.voteCount ?: 0) < LAB_MIN_VOTES) return false
             if (!LabRatingFilter.enabled) return true
             val rating = item.voteAverage ?: return false
             return rating >= 6.0
@@ -92,13 +116,19 @@ fun LazyListScope.labDiscoverRows(
     state.rows.forEachIndexed { index, row ->
         item(key = "lab_discover_$index") {
             val focusRequester = remember { FocusRequester() }
+            val hiddenKeys by com.github.damontecres.wholphin.util.LabHidden.keys.collectAsState()
+            val shownRow =
+                remember(row, hiddenKeys) {
+                    val items = (row.items as? DataLoadingState.Success<List<DiscoverItem>>)?.data
+                    if (items == null) row else row.copy(items = DataLoadingState.Success(items.filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }))
+                }
             DiscoverRow(
-                row = row,
+                row = shownRow,
                 onClickItem = { _, item -> viewModel.open(item) },
                 onLongClickItem = { _, _ -> },
                 onCardFocus = {},
                 focusRequester = focusRequester,
-                enableViewMore = true,
+                enableViewMore = row.type != DiscoverRequestType.UNKNOWN,
                 onClickViewMore = { viewModel.more(row.type) },
                 modifier =
                     Modifier
@@ -108,3 +138,5 @@ fun LazyListScope.labDiscoverRows(
         }
     }
 }
+
+const val LAB_MIN_VOTES = 150

@@ -120,7 +120,15 @@ class StreamChoiceService
          * Returns the [MediaSourceInfo] with the highest video resolution
          */
         fun chooseSource(sources: List<MediaSourceInfo>?) =
-            sources?.letNotEmpty { sources ->
+            sources?.letNotEmpty { all ->
+                // Wholphin Lab: prefer the IMAX version when there is one
+                val imax =
+                    if (com.github.damontecres.wholphin.util.LabSettings.preferImax) {
+                        all.filter { s -> listOfNotNull(s.name, s.path).any { it.contains("imax", ignoreCase = true) } }
+                    } else {
+                        emptyList()
+                    }
+                val sources = imax.ifEmpty { all }
                 val result =
                     sources.maxByOrNull { s ->
                         s.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }?.let { video ->
@@ -580,11 +588,17 @@ fun getPreferredLanguage(
                 throw IllegalArgumentException("Only audio or subtitle supported, not $type")
             }
         }
-    return when (pref) {
-        UserProfileSettings.USE_USER_PROFILE -> profileLang
-        UserProfileSettings.PREFER_ANY_LANGUAGE -> null
-        else -> pref
-    }?.takeIf { it.isNotNullOrBlank() }
+    val chosen =
+        when (pref) {
+            UserProfileSettings.USE_USER_PROFILE -> profileLang
+            UserProfileSettings.PREFER_ANY_LANGUAGE -> null
+            else -> pref
+        }?.takeIf { it.isNotNullOrBlank() }
+    // Wholphin Lab: Arabic subtitles by default when nothing else was chosen
+    if (chosen == null && type == MediaStreamType.SUBTITLE && pref != UserProfileSettings.PREFER_ANY_LANGUAGE) {
+        return "ara"
+    }
+    return chosen
 }
 
 /**

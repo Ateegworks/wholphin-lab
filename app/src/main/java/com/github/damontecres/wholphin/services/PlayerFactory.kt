@@ -315,6 +315,19 @@ class WholphinRenderersFactory(
     private val preferDolbyVisionOverHdr10Plus: Boolean = false,
     private val convertDolbyVisionProfile7: Boolean = false,
 ) : DefaultRenderersFactory(context) {
+    // Wholphin Lab: smart 5.1 -> stereo mix + dialogue boost (decoded PCM only)
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean,
+    ): androidx.media3.exoplayer.audio.AudioSink? =
+        androidx.media3.exoplayer.audio.DefaultAudioSink
+            .Builder(context)
+            .setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+            .setAudioProcessors(arrayOf(LabDownmixProcessor()))
+            .build()
+
     @OptIn(ExperimentalApi::class)
     override fun buildVideoRenderers(
         context: Context,

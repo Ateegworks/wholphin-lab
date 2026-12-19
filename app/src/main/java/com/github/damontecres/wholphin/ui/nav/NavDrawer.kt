@@ -378,6 +378,14 @@ fun NavDrawer(
                         }
                     },
                 )
+                if (serviceState.nowPlayingEnabled) {
+                    add(
+                        LabNavItem("nowplaying", stringResource(R.string.now_playing), selectedIndex == NOW_PLAYING_INDEX) {
+                            viewModel.setIndex(NOW_PLAYING_INDEX)
+                            viewModel.navigationManager.navigateTo(Destination.NowPlaying)
+                        },
+                    )
+                }
                 // Libraries and extras, in the drawer's index order (visible items, then "more")
                 val all = serviceState.items + serviceState.moreItems
                 val discoverIndex = all.indexOfFirst { it is NavDrawerItem.Discover }

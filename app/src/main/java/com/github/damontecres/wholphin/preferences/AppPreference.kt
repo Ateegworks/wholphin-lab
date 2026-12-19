@@ -624,6 +624,44 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.lab_hide_low_rated_off,
             )
 
+        val PreferImax =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.lab_prefer_imax,
+                defaultValue = true,
+                getter = { !it.labNoImaxPreference },
+                setter = { prefs, value ->
+                    prefs.update { labNoImaxPreference = !value }
+                },
+                summaryOn = R.string.lab_prefer_imax_on,
+                summaryOff = R.string.disabled,
+            )
+
+        val SmartDownmix =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.lab_smart_downmix,
+                defaultValue = true,
+                getter = { !it.labNoSmartDownmix },
+                setter = { prefs, value ->
+                    prefs.update { labNoSmartDownmix = !value }
+                },
+                summaryOn = R.string.lab_smart_downmix_on,
+                summaryOff = R.string.disabled,
+            )
+
+        val DialogueBoost =
+            AppSliderPreference<AppPreferences>(
+                title = R.string.lab_dialogue_boost,
+                defaultValue = com.github.damontecres.wholphin.util.LabSettings.DEFAULT_DIALOGUE_BOOST.toLong(),
+                min = 0,
+                max = 10,
+                interval = 1,
+                getter = { com.github.damontecres.wholphin.util.LabSettings.dialogueBoostOf(it).toLong() },
+                setter = { prefs, value ->
+                    prefs.update { labDialogueBoost = value.toInt().coerceIn(0, 10) + 1 }
+                },
+                summarizer = { value -> if (value == null || value == 0L) "Off" else "Level $value of 10" },
+            )
+
         val AutoCheckForUpdates =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.auto_check_for_updates,
@@ -1183,7 +1221,11 @@ val basicPreferences =
     listOf(
         PreferenceGroup(
             title = R.string.lab_browse,
-            preferences = listOf(AppPreference.HideLowRated),
+            preferences = listOf(AppPreference.HideLowRated, AppPreference.PreferImax),
+        ),
+        PreferenceGroup(
+            title = R.string.lab_audio,
+            preferences = listOf(AppPreference.SmartDownmix, AppPreference.DialogueBoost),
         ),
         PreferenceGroup(
             title = R.string.ui_interface,

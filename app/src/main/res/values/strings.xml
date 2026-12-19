@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name" translatable="false">Wholphin Lab</string>
-    <string name="app_name_long" translatable="false">Wholphin Lab</string>
+    <string name="app_name" translatable="false">Sahra</string>
+    <string name="app_name_long" translatable="false">Sahra</string>
 
     <string name="about">About</string>
     <string name="active_recordings">Active Recordings</string>
@@ -987,9 +987,15 @@
     <string name="home_settings_source_web">User web client</string>
     <string name="managed_by_server">Managed by server</string>
     <string name="error">Error</string>
-    <string name="lab_theme">Wholphin Lab</string>
-    <string name="lab_browse">Browse (Wholphin Lab)</string>
+    <string name="lab_theme">Sahra</string>
+    <string name="lab_browse">Browse (Sahra)</string>
     <string name="lab_hide_low_rated">Hide titles rated under 6</string>
     <string name="lab_hide_low_rated_on">Movies and series rated under 6 or without a rating are hidden from home and library rows. Search still shows everything.</string>
     <string name="lab_hide_low_rated_off">All titles are shown</string>
+    <string name="lab_prefer_imax">Prefer IMAX version</string>
+    <string name="lab_prefer_imax_on">Plays the IMAX version automatically when a title has one</string>
+    <string name="lab_audio">Audio (Sahra)</string>
+    <string name="lab_smart_downmix">Smart 5.1 to stereo</string>
+    <string name="lab_smart_downmix_on">Keeps the centre (voices) clear and folds surround and LFE in for stereo + subwoofer</string>
+    <string name="lab_dialogue_boost">Dialogue boost</string>
 </resources>

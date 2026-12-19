@@ -266,4 +266,10 @@ message AppPreferences {
   bool lab_show_low_rated = 15;
   // Wholphin Lab: set once the Lab theme has been applied on first start
   bool lab_theme_applied = 16;
+  // Wholphin Lab: false (default) = pick the IMAX version automatically when there is one
+  bool lab_no_imax_preference = 17;
+  // Wholphin Lab: dialogue boost level 0-10 for 5.1 -> stereo (0 = plain downmix); stored +1 so 0 means unset (default 4)
+  int32 lab_dialogue_boost = 18;
+  // Wholphin Lab: false (default) = smart 5.1 -> stereo mix on
+  bool lab_no_smart_downmix = 19;
 }

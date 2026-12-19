@@ -66,6 +66,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun discoverMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -73,6 +74,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun trending(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -80,6 +82,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun upcomingMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -87,6 +90,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun upcomingTv(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -94,6 +98,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         /**
          * Get [DiscoverItem]s similar to the JF items such as movies, series, or people
@@ -132,6 +137,7 @@ class SeerrService
                             }
                         }
                     }.orEmpty()
+                    .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
             } else {
                 null
             }
@@ -375,6 +381,7 @@ class SeerrService
                 logoUrl = createImageUrl(ImageType.LOGO, null, movie.mediaInfo),
                 jellyfinItemId = movie.mediaInfo?.jellyfinId,
                 voteAverage = (movie.voteAverage as? Number)?.toDouble(),
+                voteCount = (movie.voteCount as? Number)?.toInt(),
             )
 
         suspend fun createDiscoverItem(movie: MovieDetails): DiscoverItem =
@@ -393,6 +400,7 @@ class SeerrService
                 logoUrl = createImageUrl(ImageType.LOGO, null, movie.mediaInfo),
                 jellyfinItemId = movie.mediaInfo?.jellyfinId,
                 voteAverage = (movie.voteAverage as? Number)?.toDouble(),
+                voteCount = (movie.voteCount as? Number)?.toInt(),
             )
 
         suspend fun createDiscoverItem(tv: TvResult): DiscoverItem =
@@ -411,6 +419,7 @@ class SeerrService
                 logoUrl = createImageUrl(ImageType.LOGO, null, tv.mediaInfo),
                 jellyfinItemId = tv.mediaInfo?.jellyfinId,
                 voteAverage = (tv.voteAverage as? Number)?.toDouble(),
+                voteCount = (tv.voteCount as? Number)?.toInt(),
             )
 
         suspend fun createDiscoverItem(tv: TvDetails): DiscoverItem =
@@ -429,6 +438,7 @@ class SeerrService
                 logoUrl = createImageUrl(ImageType.LOGO, null, tv.mediaInfo),
                 jellyfinItemId = tv.mediaInfo?.jellyfinId,
                 voteAverage = (tv.voteAverage as? Number)?.toDouble(),
+                voteCount = (tv.voteCount as? Number)?.toInt(),
             )
 
         suspend fun createDiscoverItem(search: SeerrSearchResult): DiscoverItem =
