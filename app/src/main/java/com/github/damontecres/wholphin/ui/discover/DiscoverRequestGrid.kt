@@ -294,6 +294,7 @@ fun DiscoverRequestGrid(
 
             is DataLoadingState.Success<List<DiscoverItem?>> -> {
                 val gridFocusRequester = remember { FocusRequester() }
+                val labMenu = com.github.damontecres.wholphin.ui.lab.rememberLabDiscoverMenu()
                 LaunchedEffect(Unit) { gridFocusRequester.tryRequestFocus() }
                 CardGrid(
                     initialPosition = state.startIndex,
@@ -301,7 +302,7 @@ fun DiscoverRequestGrid(
                     onClickItem = { index, item ->
                         viewModel.navigationManager.navigateTo(item.destination)
                     },
-                    onLongClickItem = { index, item -> },
+                    onLongClickItem = { index, item -> labMenu.item = item },
                     onClickPlay = { _, _ -> },
                     letterPosition = { 0 },
                     gridFocusRequester = gridFocusRequester,

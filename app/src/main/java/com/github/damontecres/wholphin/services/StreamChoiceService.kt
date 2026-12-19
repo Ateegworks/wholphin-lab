@@ -120,7 +120,15 @@ class StreamChoiceService
          * Returns the [MediaSourceInfo] with the highest video resolution
          */
         fun chooseSource(sources: List<MediaSourceInfo>?) =
-            sources?.letNotEmpty { sources ->
+            sources?.letNotEmpty { all ->
+                // Wholphin Lab: prefer the IMAX version when there is one
+                val imax =
+                    if (com.github.damontecres.wholphin.util.LabSettings.preferImax) {
+                        all.filter { s -> listOfNotNull(s.name, s.path).any { it.contains("imax", ignoreCase = true) } }
+                    } else {
+                        emptyList()
+                    }
+                val sources = imax.ifEmpty { all }
                 val result =
                     sources.maxByOrNull { s ->
                         s.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }?.let { video ->

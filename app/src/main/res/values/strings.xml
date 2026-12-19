@@ -992,4 +992,10 @@
     <string name="lab_hide_low_rated">Hide titles rated under 6</string>
     <string name="lab_hide_low_rated_on">Movies and series rated under 6 or without a rating are hidden from home and library rows. Search still shows everything.</string>
     <string name="lab_hide_low_rated_off">All titles are shown</string>
+    <string name="lab_prefer_imax">Prefer IMAX version</string>
+    <string name="lab_prefer_imax_on">Plays the IMAX version automatically when a title has one</string>
+    <string name="lab_audio">Audio (Wholphin Lab)</string>
+    <string name="lab_smart_downmix">Smart 5.1 to stereo</string>
+    <string name="lab_smart_downmix_on">Keeps the centre (voices) clear and folds surround and LFE in for stereo + subwoofer</string>
+    <string name="lab_dialogue_boost">Dialogue boost</string>
 </resources>

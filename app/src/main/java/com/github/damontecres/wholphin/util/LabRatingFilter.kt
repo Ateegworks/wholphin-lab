@@ -34,7 +34,8 @@ object LabRatingFilter : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!enabled || request.method != "GET") return chain.proceed(request)
+        if (request.method != "GET") return chain.proceed(request)
+        if (!enabled) return hiddenOnly(chain)
         val url = request.url
         val segments = url.pathSegments.filter { it.isNotEmpty() }.map { it.lowercase() }
         val last = segments.lastOrNull() ?: return chain.proceed(request)
@@ -57,7 +58,7 @@ object LabRatingFilter : Interceptor {
                         .newBuilder()
                         .addQueryParameter("minCommunityRating", MIN_RATING.toString())
                         .build()
-                chain.proceed(request.newBuilder().url(newUrl).build())
+                filterHiddenItems(chain.proceed(request.newBuilder().url(newUrl).build()))
             }
 
             last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> {
@@ -70,7 +71,48 @@ object LabRatingFilter : Interceptor {
         }
     }
 
-    private fun filterLatest(response: Response): Response {
+    /** Rating filter off: still drop titles you hid (browse + recently added). */
+    private fun hiddenOnly(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        if (LabHidden.keys.value.isEmpty()) return chain.proceed(request)
+        val url = request.url
+        val segments = url.pathSegments.filter { it.isNotEmpty() }.map { it.lowercase() }
+        val last = segments.lastOrNull() ?: return chain.proceed(request)
+        val paramNames = url.queryParameterNames.map { it.lowercase() }.toSet()
+        if (paramNames.any { it in skipParams }) return chain.proceed(request)
+        return when {
+            last == "items" && segments.size <= 3 -> filterHiddenItems(chain.proceed(request))
+            last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> filterLatest(chain.proceed(request), ratingCheck = false)
+            else -> chain.proceed(request)
+        }
+    }
+
+    /** Removes hidden titles from an /Items result ({"Items": [...]}). */
+    private fun filterHiddenItems(response: Response): Response {
+        if (!response.isSuccessful || LabHidden.keys.value.isEmpty()) return response
+        val contentType = response.body.contentType()
+        val text = response.body.string()
+        val filtered =
+            try {
+                val obj = json.parseToJsonElement(text) as? JsonObject
+                val items = obj?.get("Items") as? JsonArray
+                if (obj == null || items == null) {
+                    null
+                } else {
+                    val kept = items.filterNot { el -> LabHidden.isHiddenJellyfinId((el as? JsonObject)?.get("Id")?.jsonPrimitive?.contentOrNull) }
+                    if (kept.size == items.size) null else JsonObject(obj + ("Items" to JsonArray(kept))).toString()
+                }
+            } catch (ex: Exception) {
+                Timber.w(ex, "LabRatingFilter: could not filter hidden items")
+                null
+            }
+        return response.newBuilder().body((filtered ?: text).toResponseBody(contentType)).build()
+    }
+
+    private fun filterLatest(
+        response: Response,
+        ratingCheck: Boolean = true,
+    ): Response {
         if (!response.isSuccessful) return response
         val contentType = response.body.contentType()
         val text = response.body.string()
@@ -80,6 +122,8 @@ object LabRatingFilter : Interceptor {
                 array
                     ?.filter { el ->
                         val obj = el as? JsonObject ?: return@filter true
+                        if (LabHidden.isHiddenJellyfinId(obj["Id"]?.jsonPrimitive?.contentOrNull)) return@filter false
+                        if (!ratingCheck) return@filter true
                         val type = obj["Type"]?.jsonPrimitive?.contentOrNull?.lowercase()
                         if (type !in browseTypes) return@filter true
                         val rating = obj["CommunityRating"]?.jsonPrimitive?.doubleOrNull

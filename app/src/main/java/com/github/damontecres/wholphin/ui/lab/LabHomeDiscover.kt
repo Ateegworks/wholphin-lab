@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
@@ -114,8 +116,14 @@ fun LazyListScope.labDiscoverRows(
     state.rows.forEachIndexed { index, row ->
         item(key = "lab_discover_$index") {
             val focusRequester = remember { FocusRequester() }
+            val hiddenKeys by com.github.damontecres.wholphin.util.LabHidden.keys.collectAsState()
+            val shownRow =
+                remember(row, hiddenKeys) {
+                    val items = (row.items as? DataLoadingState.Success<List<DiscoverItem>>)?.data
+                    if (items == null) row else row.copy(items = DataLoadingState.Success(items.filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }))
+                }
             DiscoverRow(
-                row = row,
+                row = shownRow,
                 onClickItem = { _, item -> viewModel.open(item) },
                 onLongClickItem = { _, _ -> },
                 onCardFocus = {},

@@ -66,6 +66,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun discoverMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -73,6 +74,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun trending(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -80,6 +82,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun upcomingMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -87,6 +90,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         suspend fun upcomingTv(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -94,6 +98,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
+                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
 
         /**
          * Get [DiscoverItem]s similar to the JF items such as movies, series, or people
@@ -132,6 +137,7 @@ class SeerrService
                             }
                         }
                     }.orEmpty()
+                    .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
             } else {
                 null
             }

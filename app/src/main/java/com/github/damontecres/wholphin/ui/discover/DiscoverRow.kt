@@ -104,7 +104,12 @@ fun DiscoverItemRow(
     var position by rememberInt()
 
     val currentOnClickItem by rememberUpdatedState(onClickItem)
-    val currentOnLongClickItem by rememberUpdatedState(onLongClickItem)
+    val labMenu = com.github.damontecres.wholphin.ui.lab.rememberLabDiscoverMenu()
+    val callerOnLongClickItem by rememberUpdatedState(onLongClickItem)
+    val currentOnLongClickItem: (Int, DiscoverItem) -> Unit = { i, it ->
+        callerOnLongClickItem(i, it)
+        labMenu.item = it
+    }
     val currentOnCardFocus by rememberUpdatedState(onCardFocus)
 
     Column(
