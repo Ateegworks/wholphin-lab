@@ -1,5 +1,11 @@
 package com.github.damontecres.wholphin.ui.nav
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.onFocusChanged
@@ -337,10 +343,27 @@ fun NavDrawer(
 
     if (LAB_TOP_NAV) {
         val labNavFocus = remember { FocusRequester() }
+        val focusManager = LocalFocusManager.current
         var navHasFocus by remember { mutableStateOf(false) }
+        // TV pattern (Google TV / Apple TV): the bar is shown at the top of a page,
+        // slides away once you move down into the content, and comes back when
+        // Up can't move any further (or Back on the home page).
+        var navCollapsed by remember(destination) { mutableStateOf(false) }
+        var focusNavWhenShown by remember { mutableStateOf(false) }
+        fun showNav() {
+            navCollapsed = false
+            focusNavWhenShown = true
+        }
+        LaunchedEffect(navCollapsed, focusNavWhenShown) {
+            if (!navCollapsed && focusNavWhenShown) {
+                kotlinx.coroutines.delay(50)
+                labNavFocus.tryRequestFocus()
+                focusNavWhenShown = false
+            }
+        }
         // Back on the home page moves focus up to the top bar; a second back leaves the app
         BackHandler(enabled = destination is Destination.Home && !navHasFocus) {
-            labNavFocus.tryRequestFocus()
+            showNav()
         }
         val labItems =
             buildList {
@@ -355,12 +378,6 @@ fun NavDrawer(
                         }
                     },
                 )
-                add(
-                    LabNavItem("search", stringResource(R.string.search), selectedIndex == SEARCH_INDEX) {
-                        viewModel.setIndex(SEARCH_INDEX)
-                        viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
-                    },
-                )
                 // Libraries and extras, in the drawer's index order (visible items, then "more")
                 val all = serviceState.items + serviceState.moreItems
                 val discoverIndex = all.indexOfFirst { it is NavDrawerItem.Discover }
@@ -368,6 +385,14 @@ fun NavDrawer(
                     add(
                         LabNavItem("browse", "Browse", selectedIndex == discoverIndex) {
                             viewModel.onClickDrawerItem(discoverIndex, all[discoverIndex])
+                        },
+                    )
+                }
+                val favoritesIndex = all.indexOfFirst { it is NavDrawerItem.Favorites }
+                if (favoritesIndex >= 0) {
+                    add(
+                        LabNavItem("mylist", "My List", selectedIndex == favoritesIndex) {
+                            viewModel.onClickDrawerItem(favoritesIndex, all[favoritesIndex])
                         },
                     )
                 }
@@ -380,31 +405,52 @@ fun NavDrawer(
                         )
                     }
                 }
-                val favoritesIndex = all.indexOfFirst { it is NavDrawerItem.Favorites }
-                if (favoritesIndex >= 0) {
-                    add(
-                        LabNavItem("mylist", "My List", selectedIndex == favoritesIndex) {
-                            viewModel.onClickDrawerItem(favoritesIndex, all[favoritesIndex])
-                        },
-                    )
-                }
-                add(
-                    LabNavItem("settings", stringResource(R.string.settings), destination is Destination.Settings) {
-                        viewModel.navigationManager.navigateTo(Destination.Settings(PreferenceScreenOption.BASIC))
-                    },
-                )
             }
         Column(modifier = modifier) {
-            LabTopNav(
-                items = labItems,
-                profileInitial = (user.name ?: "?").take(1).uppercase(),
-                onProfileClick = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
+            AnimatedVisibility(
+                visible = !navCollapsed,
+                enter = expandVertically(expandFrom = Alignment.Top),
+                exit = shrinkVertically(shrinkTowards = Alignment.Top),
+            ) {
+                LabTopNav(
+                    items = labItems,
+                    profileInitial = (user.name ?: "?").take(1).uppercase(),
+                    onProfileClick = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
+                    onSearchClick = {
+                        viewModel.setIndex(SEARCH_INDEX)
+                        viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
+                    },
+                    onSettingsClick = {
+                        viewModel.navigationManager.navigateTo(Destination.Settings(PreferenceScreenOption.BASIC))
+                    },
+                    searchSelected = selectedIndex == SEARCH_INDEX,
+                    modifier =
+                        Modifier
+                            .focusRequester(labNavFocus)
+                            .onFocusChanged { navHasFocus = it.hasFocus },
+                )
+            }
+            Box(
                 modifier =
                     Modifier
-                        .focusRequester(labNavFocus)
-                        .onFocusChanged { navHasFocus = it.hasFocus },
-            )
-            Box(modifier = Modifier.fillMaxSize()) {
+                        .fillMaxSize()
+                        .onPreviewKeyEvent { event ->
+                            if (navHasFocus || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    if (!navCollapsed) navCollapsed = true
+                                    false
+                                }
+
+                                Key.DirectionUp -> {
+                                    if (!focusManager.moveFocus(FocusDirection.Up)) showNav()
+                                    true
+                                }
+
+                                else -> false
+                            }
+                        },
+            ) {
                 DestinationContent(
                     destination = destination,
                     preferences = preferences,

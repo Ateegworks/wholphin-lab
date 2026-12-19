@@ -23,12 +23,10 @@ object LabSamples {
     val nav =
         listOf(
             LabNavItem("home", "Home", true) {},
-            LabNavItem("search", "Search", false) {},
             LabNavItem("movies", "Movies", false) {},
             LabNavItem("shows", "Shows", false) {},
             LabNavItem("anime", "Anime", false) {},
             LabNavItem("fav", "My List", false) {},
-            LabNavItem("settings", "Settings", false) {},
         )
     val hero =
         LabHeroModel(

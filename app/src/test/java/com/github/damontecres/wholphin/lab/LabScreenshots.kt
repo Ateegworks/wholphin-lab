@@ -70,15 +70,15 @@ class LabScreenshots {
                     items =
                         listOf(
                             LabNavItem("home", "Home", true) {},
-                            LabNavItem("search", "Search", false) {},
                             LabNavItem("movies", "Movies", false) {},
                             LabNavItem("shows", "Shows", false) {},
                             LabNavItem("anime", "Anime", false) {},
                             LabNavItem("fav", "My List", false) {},
-                            LabNavItem("settings", "Settings", false) {},
                         ),
                     profileInitial = "A",
                     onProfileClick = {},
+                    onSearchClick = {},
+                    onSettingsClick = {},
                 )
                 LabSamples.HomeRows()
             }
@@ -88,7 +88,7 @@ class LabScreenshots {
     fun home() =
         snap("02-home") {
             Column {
-                LabTopNav(items = LabSamples.nav, profileInitial = "A", onProfileClick = {})
+                LabTopNav(items = LabSamples.nav, profileInitial = "A", onProfileClick = {}, onSearchClick = {}, onSettingsClick = {})
                 LabHero(LabSamples.hero, Modifier.height(200.dp))
                 LabSamples.HomeRows()
             }
