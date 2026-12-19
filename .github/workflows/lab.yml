@@ -49,9 +49,18 @@ jobs:
           # Optional: a classic token with read:packages lets the build pull the
           # ffmpeg/av1/mpv playback extensions. Without it the app still builds,
           # but DTS/TrueHD software decoding and the MPV player are missing.
-          ORG_GRADLE_PROJECT_WholphinExtensionsUsername: "${{ secrets.EXTENSIONS_USERNAME }}"
-          ORG_GRADLE_PROJECT_WholphinExtensionsPassword: "${{ secrets.EXTENSIONS_PASSWORD }}"
+          EXT_USER: "${{ secrets.EXTENSIONS_USERNAME }}"
+          EXT_PASS: "${{ secrets.EXTENSIONS_PASSWORD }}"
         run: |
+          # Only pass the extension properties when the secrets exist: an empty
+          # property still switches Gradle to the private extension packages.
+          if [ -n "$EXT_USER" ] && [ -n "$EXT_PASS" ]; then
+            export ORG_GRADLE_PROJECT_WholphinExtensionsUsername="$EXT_USER"
+            export ORG_GRADLE_PROJECT_WholphinExtensionsPassword="$EXT_PASS"
+            echo "Extensions: on"
+          else
+            echo "Extensions: off (no EXTENSIONS_USERNAME/PASSWORD secrets)"
+          fi
           # Each build gets a higher version code so updates install over the old one
           export LAB_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
           set -o pipefail
