@@ -215,24 +215,27 @@ fun LabLogo(modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         Canvas(Modifier.size(20.dp)) {
+            // Sahra logo: gold crescent with a play triangle
             val s = size.minDimension
-            drawRoundRect(
-                color = LabColors.Accent,
-                topLeft = Offset(s * 0.04f, s * 0.04f),
-                size = Size(s * 0.92f, s * 0.92f),
-                cornerRadius = CornerRadius(s * 0.27f),
-                style = Stroke(width = s * 0.07f),
-            )
+            val r = s * 0.42f
+            val cx = s * 0.5f + r * 0.18f
+            val cy = s * 0.5f
+            drawCircle(LabColors.Accent, radius = r, center = Offset(cx, cy))
+            val off = r * 0.42f
+            drawCircle(LabColors.Background, radius = r, center = Offset(cx + off * 1.25f, cy - off * 0.35f))
+            val t = r * 0.48f
+            val px = cx - r * 0.05f
+            val py = cy + r * 0.05f
             val p =
                 Path().apply {
-                    moveTo(s * 0.40f, s * 0.30f)
-                    lineTo(s * 0.70f, s * 0.50f)
-                    lineTo(s * 0.40f, s * 0.70f)
+                    moveTo(px - t * 0.45f, py - t * 0.6f)
+                    lineTo(px - t * 0.45f, py + t * 0.6f)
+                    lineTo(px + t * 0.6f, py)
                     close()
                 }
             drawPath(p, LabColors.Accent)
         }
-        Text("Wholphin Lab", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = LabColors.Text)
+        Text("Sahra", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = LabColors.Text)
         Spacer(Modifier.width(4.dp))
     }
 }
