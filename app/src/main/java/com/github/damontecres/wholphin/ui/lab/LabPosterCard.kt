@@ -203,7 +203,7 @@ private fun LabCardFace(model: LabCardModel) {
             }
             if (model.watched) {
                 Text(
-                    "✓ Watched",
+                    "✓",
                     color = Color.White,
                     fontSize = 11.sp,
                     lineHeight = 12.sp,
@@ -227,42 +227,53 @@ private fun LabCardFace(model: LabCardModel) {
                 )
             }
         }
-        // Bottom: title + meta on the left, runtime on the right
+        // Bottom: title, then meta with the runtime pill on the right
         val hasProgress = model.progress != null && model.progress > 0f && model.progress < 1f
         Column(
             verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, end = if (model.runtime != null) 52.dp else 12.dp, bottom = if (hasProgress) 14.dp else 12.dp),
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 8.dp, bottom = if (hasProgress) 12.dp else 9.dp),
         ) {
             Text(
                 text = model.title,
                 color = LabColors.Text,
-                fontSize = 16.sp,
-                lineHeight = 19.sp,
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            model.meta?.let {
-                Text(it, color = Color(0xC7FFFFFF), fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = model.meta ?: "",
+                    color = Color(0xC7FFFFFF),
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                model.runtime?.let {
+                    Text(
+                        text = it,
+                        color = LabColors.Text,
+                        fontSize = 11.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier =
+                            Modifier
+                                .background(Color(0xB8000000), RoundedCornerShape(5.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
             }
-        }
-        model.runtime?.let {
-            Text(
-                text = it,
-                color = LabColors.Text,
-                fontSize = 11.sp,
-                lineHeight = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 8.dp, bottom = if (hasProgress) 12.dp else 10.dp)
-                        .background(Color(0xB8000000), RoundedCornerShape(5.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
         }
         if (hasProgress) {
             Box(

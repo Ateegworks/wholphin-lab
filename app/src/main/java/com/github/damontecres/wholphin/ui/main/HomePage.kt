@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.main
 
+import com.github.damontecres.wholphin.ui.lab.LabHero
 import com.github.damontecres.wholphin.ui.lab.LabItemCard
 import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -294,11 +295,15 @@ fun HomePageContent(
     takeFocus: Boolean = true,
     showEmptyRows: Boolean = false,
     headerComposable: @Composable (focusedItem: BaseItem?) -> Unit = { focusedItem ->
-        HomePageHeader(
-            item = focusedItem,
-            showLogo = showLogo,
-            modifier = HeaderUtils.modifier,
-        )
+        if (LAB_CARDS) {
+            LabHero(item = focusedItem, modifier = Modifier.height(200.dp))
+        } else {
+            HomePageHeader(
+                item = focusedItem,
+                showLogo = showLogo,
+                modifier = HeaderUtils.modifier,
+            )
+        }
     },
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
 ) {

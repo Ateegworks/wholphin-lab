@@ -13,11 +13,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.lab.LabCardModel
+import com.github.damontecres.wholphin.ui.lab.LabHeroModel
+import com.github.damontecres.wholphin.ui.lab.LabNavItem
 import com.github.damontecres.wholphin.ui.lab.LabColors
 import com.github.damontecres.wholphin.ui.lab.LabDimens
 import com.github.damontecres.wholphin.ui.lab.LabPosterCard
 
 object LabSamples {
+    val nav =
+        listOf(
+            LabNavItem("home", "Home", true) {},
+            LabNavItem("search", "Search", false) {},
+            LabNavItem("movies", "Movies", false) {},
+            LabNavItem("shows", "Shows", false) {},
+            LabNavItem("anime", "Anime", false) {},
+            LabNavItem("fav", "My List", false) {},
+            LabNavItem("settings", "Settings", false) {},
+        )
+    val hero =
+        LabHeroModel(
+            kicker = listOf("In library", "RESUME"),
+            title = "Severance",
+            subtitle = "S2 · E4 · Woe's Hollow",
+            rating = "8.7",
+            critic = 96,
+            meta = "2022 · Drama, Sci-Fi · United States · ~50m/ep · TV-MA",
+            overview = "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
+        )
+
     val continueWatching =
         listOf(
             LabCardModel("Severance", "S2 · E4 · Woe's Hollow", null, runtime = "52m", progress = .4f, note = "31m left", placeholder = Color(0xFF1B3A4F)),

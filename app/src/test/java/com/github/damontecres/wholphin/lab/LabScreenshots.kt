@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.lab.LabColors
+import com.github.damontecres.wholphin.ui.lab.LabHero
 import com.github.damontecres.wholphin.ui.lab.LabNavItem
 import com.github.damontecres.wholphin.ui.lab.LabTopNav
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -78,6 +80,16 @@ class LabScreenshots {
                     profileInitial = "A",
                     onProfileClick = {},
                 )
+                LabSamples.HomeRows()
+            }
+        }
+
+    @Test
+    fun home() =
+        snap("02-home") {
+            Column {
+                LabTopNav(items = LabSamples.nav, profileInitial = "A", onProfileClick = {})
+                LabHero(LabSamples.hero, Modifier.height(200.dp))
                 LabSamples.HomeRows()
             }
         }
