@@ -1,0 +1,60 @@
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/ui/slideshow/SlideshowPage.kt:478:46 Unnecessary safe call on a non-null receiver of type 'List<BaseItem?>'.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/ui/slideshow/SlideshowViewModel.kt:419:25 Condition is always 'true'.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/util/ApiRequestPager.kt:79:30 'fun from(dto: BaseItemDto, api: ApiClient, useSeriesForPrimary: Boolean = ...): BaseItem' is deprecated. Use regular constructor instead.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/util/BlockingList.kt:43:99 'fun <T : Any!> toArray(p0: IntFunction<Array<(out) T!>!>!): Array<(out) T!>!' is deprecated. This declaration is redundant in Kotlin and might be removed soon.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/util/TrackSupport.kt:179:13 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+
+> Task :app:compileDefaultDebugJavaWithJavac
+> Task :app:hiltCollectClassesDefaultDebug
+> Task :app:compressDefaultDebugJavaRes
+> Task :app:hiltAggregateDepsDefaultDebug
+> Task :app:hiltJavaCompileDefaultDebug
+> Task :app:bundleDefaultDebugClassesToCompileJar
+> Task :app:transformDefaultDebugClassesWithAsm
+> Task :app:extractIncludeDefaultDebugUnitTestProto
+> Task :app:generateDefaultDebugUnitTestProto NO-SOURCE
+> Task :app:bundleDefaultDebugClassesToRuntimeJar
+> Task :app:kspDefaultDebugUnitTestKotlin
+
+> Task :app:compileDefaultDebugUnitTestKotlin
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/lab/LabScreenshots.kt:42:16 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/test/TestHomeRowSamples.kt:113:50 Call uses reflection API which is not found in compilation classpath. Make sure you have kotlin-reflect.jar in the classpath.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/test/TestUtils.kt:148:81 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Any'.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/BasicUiTests.kt:87:27 'fun <reified A : ComponentActivity> createAndroidComposeRule(effectContext: CoroutineContext = ...): AndroidComposeTestRule<ActivityScenarioRule<A>, A>' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createAndroidComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/TestModule.kt:22:8 'interface PlaybackLanguageChoiceDao : Any' is deprecated. Use SeriesTrackChoiceDao.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/TestModule.kt:256:57 'interface PlaybackLanguageChoiceDao : Any' is deprecated. Use SeriesTrackChoiceDao.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:175:44 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:176:41 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:211:49 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:212:50 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:220:49 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:221:50 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:261:50 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:264:60 'fun getParcelableArrayExtra(p0: String!): Array<(out) Parcelable!>?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:266:60 'fun getParcelableArrayExtra(p0: String!): Array<(out) Parcelable!>?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:268:74 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:269:50 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/test/java/com/github/damontecres/wholphin/ui/playback/PlayExternalViewModelTest.kt:272:46 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+
+> Task :app:compileDefaultDebugUnitTestJavaWithJavac
+> Task :app:copyRoomSchemas NO-SOURCE
+> Task :app:compressDefaultDebugUnitTestJavaRes
+> Task :app:extractDefaultDebugUnitTestJavaRes
+> Task :app:hiltCollectClassesDefaultDebugUnitTest
+> Task :app:generateDefaultDebugUnitTestConfig
+> Task :app:hiltAggregateDepsDefaultDebugUnitTest
+> Task :app:hiltJavaCompileDefaultDebugUnitTest
+> Task :app:transformDefaultDebugUnitTestClassesWithAsm
+> Task :app:testDefaultDebugUnitTest
+
+[Incubating] Problems report is available at: file:///home/runner/work/wholphin-lab/wholphin-lab/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 3m 8s
+71 actionable tasks: 71 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
