@@ -92,6 +92,7 @@ fun ItemCardImage(
         modifier = modifier,
         useFallbackText = useFallbackText,
         contentScale = contentScale,
+        badgeItem = item,
     )
 }
 
@@ -108,6 +109,7 @@ fun ItemCardImage(
     modifier: Modifier = Modifier,
     useFallbackText: Boolean = true,
     contentScale: ContentScale = ContentScale.Fit,
+    badgeItem: BaseItem? = null,
     fallback: @Composable BoxScope.() -> Unit = {
         ItemCardImageFallback(
             name = name,
@@ -146,6 +148,11 @@ fun ItemCardImage(
                 watchedPercent = watchedPercent,
                 numberOfVersions = numberOfVersions,
                 modifier = Modifier,
+            )
+            LabBadges(
+                item = badgeItem,
+                bottomPadding =
+                    if (watchedPercent != null && watchedPercent > 0 && watchedPercent < 100) 10.dp else 6.dp,
             )
         }
     }

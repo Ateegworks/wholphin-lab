@@ -182,6 +182,10 @@ fun BannerCard(
                     fontFamily = FontAwesome,
                 )
             }
+            LabBadges(
+                item = item,
+                bottomPadding = if (playPercent > 0 && playPercent < 100) 10.dp else 6.dp,
+            )
             if (playPercent > 0 && playPercent < 100) {
                 Box(
                     modifier =
