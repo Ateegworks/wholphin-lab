@@ -361,12 +361,30 @@ fun NavDrawer(
                         viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
                     },
                 )
-                serviceState.items.forEachIndexed { index, item ->
-                    val label =
-                        if (item is NavDrawerItem.Favorites) "My List" else item.name(context)
+                // Libraries and extras, in the drawer's index order (visible items, then "more")
+                val all = serviceState.items + serviceState.moreItems
+                val discoverIndex = all.indexOfFirst { it is NavDrawerItem.Discover }
+                if (discoverIndex >= 0) {
                     add(
-                        LabNavItem(item.id, label, selectedIndex == index) {
-                            viewModel.onClickDrawerItem(index, item)
+                        LabNavItem("browse", "Browse", selectedIndex == discoverIndex) {
+                            viewModel.onClickDrawerItem(discoverIndex, all[discoverIndex])
+                        },
+                    )
+                }
+                all.forEachIndexed { index, item ->
+                    if (item is ServerNavDrawerItem) {
+                        add(
+                            LabNavItem(item.id, item.name(context), selectedIndex == index) {
+                                viewModel.onClickDrawerItem(index, item)
+                            },
+                        )
+                    }
+                }
+                val favoritesIndex = all.indexOfFirst { it is NavDrawerItem.Favorites }
+                if (favoritesIndex >= 0) {
+                    add(
+                        LabNavItem("mylist", "My List", selectedIndex == favoritesIndex) {
+                            viewModel.onClickDrawerItem(favoritesIndex, all[favoritesIndex])
                         },
                     )
                 }
