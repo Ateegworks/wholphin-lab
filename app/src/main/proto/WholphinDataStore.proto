@@ -272,4 +272,8 @@ message AppPreferences {
   int32 lab_dialogue_boost = 18;
   // Wholphin Lab: false (default) = smart 5.1 -> stereo mix on
   bool lab_no_smart_downmix = 19;
+  // Wholphin Lab: voice level 0-10 (0 = unchanged)
+  int32 lab_voice_level = 20;
+  // Wholphin Lab: loud-sound limit 0-10 (0 = off)
+  int32 lab_loud_limit = 21;
 }

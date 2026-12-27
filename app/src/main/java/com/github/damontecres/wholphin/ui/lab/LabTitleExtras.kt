@@ -118,6 +118,16 @@ class LabWatchLaterService
                 }
             }
 
+        /** Adds if missing (no toggle). */
+        suspend fun add(
+            tmdbId: Int,
+            type: SeerrItemType,
+            title: String?,
+        ) {
+            ensureLoaded()
+            if (tmdbId !in _ids.value) toggle(tmdbId, type, title)
+        }
+
         suspend fun toggle(
             tmdbId: Int,
             type: SeerrItemType,

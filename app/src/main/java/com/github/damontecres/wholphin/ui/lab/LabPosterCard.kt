@@ -368,8 +368,20 @@ fun LabItemCard(
                     ?: imageUrlService.getItemImageUrl(item, imageType, fillHeight = fillHeight, useSeriesForPrimary = !wide)
             labCardModel(item, url)
         }
+    // Ratings missing in Jellyfin (common for anime and series): fill in from TMDB
+    val needsRating = model.rating == null && (item.type == BaseItemKind.SERIES || item.type == BaseItemKind.MOVIE)
+    val tmdbId = remember(item) { if (needsRating) item.labTmdbId() else null }
+    val seerrType = if (item.type == BaseItemKind.SERIES) com.github.damontecres.wholphin.data.model.SeerrItemType.TV else com.github.damontecres.wholphin.data.model.SeerrItemType.MOVIE
+    var fallback by androidx.compose.runtime.remember(tmdbId) {
+        androidx.compose.runtime.mutableStateOf(tmdbId?.let { LabTitleInfoCache.peek(seerrType, it) })
+    }
+    if (tmdbId != null && fallback == null) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.LaunchedEffect(tmdbId) { fallback = LabTitleInfoCache.get(context, seerrType, tmdbId) }
+    }
+    val shownModel = remember(model, fallback) { fallback?.rating?.let { model.copy(rating = formatLabRating(it)) } ?: model }
     LabPosterCard(
-        model = model,
+        model = shownModel,
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,

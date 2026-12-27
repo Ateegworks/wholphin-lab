@@ -94,6 +94,7 @@ import com.github.damontecres.wholphin.ui.util.ScrollToTopBringIntoViewSpec
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.DateTime
 import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
@@ -350,6 +351,25 @@ fun HomePageContent(
     }
     LaunchedEffect(onUpdateBackdrop, focusedItem) {
         focusedItem?.let { onUpdateBackdrop.invoke(it) }
+    }
+    // Lab: Back goes to the first row first
+    val labScope = androidx.compose.runtime.rememberCoroutineScope()
+    com.github.damontecres.wholphin.ui.lab.LabBackToTopEffect {
+        val firstRow =
+            homeRows.indexOfFirstOrNull { it is HomeRowLoadingState.Success && it.items.isNotEmpty() } ?: 0
+        val atTop =
+            listState.firstVisibleItemIndex <= firstRow &&
+                listState.firstVisibleItemScrollOffset == 0 &&
+                currentPosition.row <= firstRow
+        if (atTop) {
+            false
+        } else {
+            labScope.launch {
+                listState.scrollToItem(firstRow)
+                rowFocusRequesters.getOrNull(firstRow)?.tryRequestFocus()
+            }
+            true
+        }
     }
     Box(modifier = modifier) {
         Column(

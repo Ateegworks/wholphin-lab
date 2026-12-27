@@ -97,7 +97,7 @@ data class GetItemsFilter(
         years =
             buildSet {
                 years?.letNotEmpty(::addAll)
-                decades?.forEach { addAll(it..<(it + 10)) }
+                decades?.minOrNull()?.let { addAll(it..java.time.Year.now().value) } // Lab: era = from that decade until today
             },
         is4k =
             videoTypes?.letNotEmpty {
@@ -152,7 +152,7 @@ data class GetItemsFilter(
             years =
                 buildSet {
                     years?.letNotEmpty(::addAll)
-                    decades?.forEach { addAll(it..<(it + 10)) }
+                    decades?.minOrNull()?.let { addAll(it..java.time.Year.now().value) } // Lab: era = from that decade until today
                 },
         )
 
@@ -168,7 +168,7 @@ data class GetItemsFilter(
             years =
                 buildSet {
                     years?.letNotEmpty(::addAll)
-                    decades?.forEach { addAll(it..<(it + 10)) }
+                    decades?.minOrNull()?.let { addAll(it..java.time.Year.now().value) } // Lab: era = from that decade until today
                 },
         )
 

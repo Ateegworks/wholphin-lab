@@ -90,14 +90,28 @@ fun FilterByButton(
     val filterCount = remember(current, filterOptions) { current.countFilters(filterOptions) }
 
     Box(modifier = modifier) {
-        ExpandableFilterButton(
-            filterCount = filterCount,
-            onClick = {
-                onShow?.invoke(true)
-                dropDown = true
-            },
-            modifier = Modifier,
-        )
+        if (com.github.damontecres.wholphin.ui.lab.LAB_CARDS) {
+            // Lab: every filter is its own button, one press to its choices
+            val labels = filterOptions.map { stringResource(it.stringRes) }
+            com.github.damontecres.wholphin.ui.lab.LabFilterChips(
+                labels = labels,
+                active = filterOptions.map { it.get(current) != null },
+                onClick = { i ->
+                    onShow?.invoke(true)
+                    nestedDropDown = filterOptions[i]
+                },
+                onClear = if (filterCount > 0) ({ onFilterChange.invoke(current.delete(filterOptions)) }) else null,
+            )
+        } else {
+            ExpandableFilterButton(
+                filterCount = filterCount,
+                onClick = {
+                    onShow?.invoke(true)
+                    dropDown = true
+                },
+                modifier = Modifier,
+            )
+        }
 
         DropdownMenu(
             expanded = dropDown,
@@ -346,9 +360,15 @@ fun FilterByButton(
                                             filterOption.set(newValue, current)
                                         }
 
-                                        YearFilter,
-                                        DecadeFilter,
-                                        -> {
+                                        DecadeFilter -> {
+                                            // Lab: one era at a time ("1960+")
+                                            filterOption.set(
+                                                if (isSelected) null else listOf(value.value as Int),
+                                                current,
+                                            )
+                                        }
+
+                                        YearFilter -> {
                                             val list =
                                                 (currentValue as? List<Int>).orEmpty()
                                             val newValue =
@@ -454,14 +474,28 @@ fun DiscoverFilterByButton(
     val filterCount = remember(current, filterOptions) { current.countFilters(filterOptions) }
 
     Box(modifier = modifier) {
-        ExpandableFilterButton(
-            filterCount = filterCount,
-            onClick = {
-                onShow?.invoke(true)
-                dropDown = true
-            },
-            modifier = Modifier,
-        )
+        if (com.github.damontecres.wholphin.ui.lab.LAB_CARDS) {
+            // Lab: every filter is its own button, one press to its choices
+            val labels = filterOptions.map { stringResource(it.stringRes) }
+            com.github.damontecres.wholphin.ui.lab.LabFilterChips(
+                labels = labels,
+                active = filterOptions.map { it.get(current) != null },
+                onClick = { i ->
+                    onShow?.invoke(true)
+                    nestedDropDown = filterOptions[i]
+                },
+                onClear = if (filterCount > 0) ({ onFilterChange.invoke(current.delete(filterOptions)) }) else null,
+            )
+        } else {
+            ExpandableFilterButton(
+                filterCount = filterCount,
+                onClick = {
+                    onShow?.invoke(true)
+                    dropDown = true
+                },
+                modifier = Modifier,
+            )
+        }
 
         DropdownMenu(
             expanded = dropDown,
@@ -612,7 +646,9 @@ fun DiscoverFilterByButton(
                                             .contains(value.value)
                                     }
 
-                                    DiscoverRatingFilter -> {
+                                    DiscoverRatingFilter,
+                                    com.github.damontecres.wholphin.data.filter.DiscoverEraFilter,
+                                    -> {
                                         (currentValue as? Int) == value.value
                                     }
                                 }
@@ -700,6 +736,13 @@ fun DiscoverFilterByButton(
                                         DiscoverRatingFilter -> {
                                             filterOption.set(
                                                 value.value as? Int,
+                                                current,
+                                            )
+                                        }
+
+                                        com.github.damontecres.wholphin.data.filter.DiscoverEraFilter -> {
+                                            com.github.damontecres.wholphin.data.filter.DiscoverEraFilter.set(
+                                                (value.value as? Int)?.takeIf { !isSelected },
                                                 current,
                                             )
                                         }

@@ -410,6 +410,9 @@ class DiscoverSeriesViewModel
                                 ),
                             )
                         }
+                        // Lab: everything you request also goes to Watch later
+                        com.github.damontecres.wholphin.ui.lab.LabActions
+                            .addToWatchLater(context, tv.id ?: request.tvId, com.github.damontecres.wholphin.data.model.SeerrItemType.TV, tv.name)
                     } catch (ex: CancellationException) {
                         throw ex
                     } catch (ex: Exception) {

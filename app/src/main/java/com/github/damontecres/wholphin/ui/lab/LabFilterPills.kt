@@ -101,3 +101,30 @@ fun LabPill(
         )
     }
 }
+
+/**
+ * Wholphin Lab: filters as direct buttons ("Genres", "Era (from)", "Rating"...).
+ * Active ones are filled; "Clear" appears when any filter is on.
+ */
+@Composable
+fun LabFilterChips(
+    labels: List<String>,
+    active: List<Boolean>,
+    onClick: (Int) -> Unit,
+    onClear: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.foundation.layout.Row(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        labels.forEachIndexed { i, label ->
+            val on = active.getOrElse(i) { false }
+            LabPill(text = if (on) "$label ✓" else label, onClick = { onClick(i) }, outlined = !on)
+        }
+        if (onClear != null) {
+            LabPill(text = "Clear", onClick = onClear, outlined = true)
+        }
+    }
+}

@@ -177,7 +177,7 @@ class FilterOptionCache
                             ?.div(10)
                             ?.times(10)
                     }
-                items.toList().sorted().map { FilterValueOption("$it's", it) }
+                items.toList().sortedDescending().map { FilterValueOption("$it+", it) }
             }
 
             CommunityRatingFilter -> {
@@ -258,6 +258,11 @@ class FilterOptionCache
                     (1..10).map {
                         FilterValueOption("$it", it)
                     }
+                }
+
+                com.github.damontecres.wholphin.data.filter.DiscoverEraFilter -> {
+                    // Newest first: "2020+" ... "1950+"
+                    (2020 downTo 1950 step 10).map { FilterValueOption("$it+", it) }
                 }
             }
         }

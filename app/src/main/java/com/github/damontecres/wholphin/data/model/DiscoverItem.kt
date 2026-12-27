@@ -108,6 +108,9 @@ data class DiscoverItem(
     // Wholphin Lab: TMDB vote average (0-10) when the source provides it
     val voteAverage: Double? = null,
     val voteCount: Int? = null,
+    // Wholphin Lab: for the explicit-content filter
+    val adult: Boolean = false,
+    val originalTitle: String? = null,
 ) : CardGridItem {
     override val gridId: String get() = id.toString()
     override val playable: Boolean = false

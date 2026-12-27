@@ -83,6 +83,23 @@ object LabActions {
         }
     }
 
+    /** Adds without toggling (used after a request). Errors are ignored. */
+    fun addToWatchLater(
+        context: Context,
+        tmdbId: Int?,
+        type: SeerrItemType,
+        title: String?,
+    ) {
+        if (tmdbId == null) return
+        scope.launch {
+            try {
+                entry(context).watchLater().add(tmdbId, type, title)
+            } catch (ex: Exception) {
+                Timber.w(ex, "Auto watch later failed")
+            }
+        }
+    }
+
     fun toggleHidden(
         context: Context,
         tmdbId: Int?,
@@ -125,7 +142,8 @@ object LabActions {
                         RequestPostRequest(mediaType = RequestPostRequest.MediaType.MOVIE, mediaId = item.id)
                     }
                 seerr.api.requestApi.requestPost(post)
-                toast(context, "Requested: ${item.title ?: ""}")
+                entry(context).watchLater().add(item.id, item.type, item.title)
+                toast(context, "Requested and added to Watch later: ${item.title ?: ""}")
             } catch (ex: Exception) {
                 Timber.w(ex, "Request failed")
                 toast(context, "Request failed: ${ex.localizedMessage ?: "error"}")

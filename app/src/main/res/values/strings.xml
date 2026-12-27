@@ -997,5 +997,7 @@
     <string name="lab_audio">Audio (Sahra)</string>
     <string name="lab_smart_downmix">Smart 5.1 to stereo</string>
     <string name="lab_smart_downmix_on">Keeps the centre (voices) clear and folds surround and LFE in for stereo + subwoofer</string>
-    <string name="lab_dialogue_boost">Dialogue boost</string>
+    <string name="lab_voice_level">Voice level</string>
+    <string name="lab_loud_limit">Loud sounds limit</string>
+    <string name="lab_era">Era (from)</string>
 </resources>

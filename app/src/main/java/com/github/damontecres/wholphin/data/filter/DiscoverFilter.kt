@@ -66,6 +66,9 @@ data class DiscoverFilter(
     // val watchProviders: String? = null,
     val status: List<TvShowStatus>? = null,
     val certification: List<String>? = null,
+    // Wholphin Lab: only titles released from this year until today (e.g. 1960 = "1960+")
+    // Wholphin Lab: titles before 1990 hidden by default; clear the Era filter to see them (search ignores it)
+    val fromYear: Int? = LAB_DEFAULT_FROM_YEAR,
 //    val certificationGte: String? = null,
 //    val certificationLte: String? = null,
 //    val certificationCountry: String? = null, // US
@@ -100,23 +103,20 @@ data class DiscoverFilter(
         searchApi.discoverTvGet(
             page = page,
             language = language,
-            genre = genreIds?.joinToString(",") { it.toString() },
+            genre = genreIds?.joinToString("|") { it.toString() }, // Lab: any of the genres, not all
             network = null,
             keywords = keywordIds?.joinToString(",") { it.toString() },
-            excludeKeywords = excludeKeywordIds?.joinToString(",") { it.toString() },
+            excludeKeywords = com.github.damontecres.wholphin.util.LabSafety.excludeKeywords(excludeKeywordIds),
             sortBy = sortBy?.key(true),
-//            firstAirDateGte = firstAirDateGte?.let { dateFormatter.format(it) },
-//            firstAirDateLte = firstAirDateLte?.let { dateFormatter.format(it) },
+            firstAirDateGte = fromYear?.let { "$it-01-01" },
             withRuntimeGte = withRuntimeGte?.inWholeMinutes?.toInt(),
             withRuntimeLte = withRuntimeLte?.inWholeMinutes?.toInt(),
             voteAverageGte = voteAverageGte,
             voteAverageLte = voteAverageLte,
-            voteCountGte = voteCountGte,
+            voteCountGte = voteCountGte ?: com.github.damontecres.wholphin.util.LabSafety.MIN_VOTES,
             voteCountLte = voteCountLte,
-            // TODO
-//            watchRegion = watchRegion,
-            watchRegion = networkIds?.let { "US" },
-            watchProviders = networkIds?.joinToString(",") { it.toString() },
+            watchRegion = networkIds?.let { "SA" },
+            watchProviders = networkIds?.joinToString("|") { it.toString() },
             status = status?.joinToString("|") { it.ordinal.toString() },
             certification = certification?.joinToString("|"),
 //            certificationGte = certificationGte,
@@ -132,23 +132,22 @@ data class DiscoverFilter(
         searchApi.discoverMoviesGet(
             page = page,
             language = language,
-            genre = genreIds?.joinToString(",") { it.toString() },
+            genre = genreIds?.joinToString("|") { it.toString() }, // Lab: any of the genres, not all
 //            network = null,
             keywords = keywordIds?.joinToString(",") { it.toString() },
-            excludeKeywords = excludeKeywordIds?.joinToString(",") { it.toString() },
+            excludeKeywords = com.github.damontecres.wholphin.util.LabSafety.excludeKeywords(excludeKeywordIds),
             sortBy = sortBy?.key(false),
-//            firstAirDateGte = firstAirDateGte?.let { dateFormatter.format(it) },
-//            firstAirDateLte = firstAirDateLte?.let { dateFormatter.format(it) },
+            primaryReleaseDateGte = fromYear?.let { "$it-01-01" },
             withRuntimeGte = withRuntimeGte?.inWholeMinutes?.toInt(),
             withRuntimeLte = withRuntimeLte?.inWholeMinutes?.toInt(),
             voteAverageGte = voteAverageGte,
             voteAverageLte = voteAverageLte,
-            voteCountGte = voteCountGte,
+            voteCountGte = voteCountGte ?: com.github.damontecres.wholphin.util.LabSafety.MIN_VOTES,
             voteCountLte = voteCountLte,
             // TODO
 //            watchRegion = watchRegion,
-            watchRegion = networkIds?.let { "US" },
-            watchProviders = networkIds?.joinToString(",") { it.toString() },
+            watchRegion = networkIds?.let { "SA" },
+            watchProviders = networkIds?.joinToString("|") { it.toString() },
 //            status = status,
             certification = certification?.joinToString("|"),
 //            certificationGte = certificationGte,
@@ -161,16 +160,18 @@ data class DiscoverFilter(
 val discoverMovieFilters =
     listOf(
         DiscoverMovieGenreFilter,
-        DiscoverMovieStudiosFilter,
+        DiscoverEraFilter,
         DiscoverRatingFilter,
+        DiscoverMovieStudiosFilter,
         DiscoverMovieContentRatingFilter,
     )
 
 val discoverTvFilters =
     listOf(
         DiscoverTvGenreFilter,
-        DiscoverTvStudiosFilter,
+        DiscoverEraFilter,
         DiscoverRatingFilter,
+        DiscoverTvStudiosFilter,
         DiscoverTvContentRatingFilter,
         DiscoverTvStatusFilter,
     )
@@ -285,3 +286,21 @@ data object DiscoverRatingFilter : DiscoverFilterBy<Int> {
         filter: DiscoverFilter,
     ): DiscoverFilter = filter.copy(voteAverageGte = value)
 }
+
+/** Wholphin Lab: "1960+" = from 1960 until today. */
+data object DiscoverEraFilter : DiscoverFilterBy<Int> {
+    override val stringRes: Int = R.string.lab_era
+
+    override val supportMultiple: Boolean = false
+
+    override fun get(filter: DiscoverFilter): Int? = filter.fromYear
+
+    override fun set(
+        value: Int?,
+        filter: DiscoverFilter,
+    ): DiscoverFilter = filter.copy(fromYear = value)
+}
+
+
+/** Wholphin Lab: default "Era (from)" for browse and home rows. */
+const val LAB_DEFAULT_FROM_YEAR = 1990
