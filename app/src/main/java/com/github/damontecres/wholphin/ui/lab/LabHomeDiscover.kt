@@ -32,6 +32,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import org.jellyfin.sdk.api.client.extensions.itemsApi
 import timber.log.Timber
 import javax.inject.Inject
 
