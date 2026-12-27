@@ -100,6 +100,7 @@ fun PersonCard(
         modifier = modifier,
     ) {
         Card(
+            scale = CardDefaults.scale(focusedScale = 1f),
             modifier = Modifier,
             onClick = onClick,
             onLongClick = onLongClick,

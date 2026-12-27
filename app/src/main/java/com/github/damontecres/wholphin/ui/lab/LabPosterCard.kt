@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -60,15 +63,19 @@ data class LabCardModel(
     val watched: Boolean = false,
     val favorite: Boolean = false,
     val unwatchedCount: Int = 0,
-    val sourceLabel: String? = "In library",
+    /** Suggestion that is already in the library: green play mark */
+    val ready: Boolean = false,
+    /** Short status on the artwork, such as "Requested" */
+    val sourceLabel: String? = null,
+    /** Second line under the name, such as the episode or the time left */
     val note: String? = null,
     val placeholder: Color = LabColors.Surface3,
 )
 
 /**
- * Prototype-style card: rounded image with the title and meta on a bottom
- * gradient, rating badges top-left, runtime bottom-right, a yellow progress
- * bar, and a source pill under the image. Focus = yellow ring + 5% zoom.
+ * Sahra card: artwork, then the title, then ratings and runtime. The card
+ * keeps its size: focus is only a cream ring, so nothing grows or shrinks
+ * while moving through a row.
  */
 @Composable
 fun LabPosterCard(
@@ -82,21 +89,13 @@ fun LabPosterCard(
     interactionSource: MutableInteractionSource? = null,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = if (fillAspectRatio != null) modifier.fillMaxWidth() else modifier.width(width),
     ) {
-        Card(
+        LabCardSurface(
             onClick = onClick,
             onLongClick = onLongClick,
             interactionSource = interactionSource,
-            shape = CardDefaults.shape(RoundedCornerShape(LabDimens.cardRadius)),
-            colors = CardDefaults.colors(containerColor = model.placeholder),
-            scale = CardDefaults.scale(focusedScale = 1.05f),
-            border =
-                CardDefaults.border(
-                    focusedBorder = Border(BorderStroke(3.dp, LabColors.Accent), shape = RoundedCornerShape(LabDimens.cardRadius)),
-                ),
-            glow = CardDefaults.glow(),
+            containerColor = model.placeholder,
             modifier =
                 if (fillAspectRatio != null) {
                     Modifier.fillMaxWidth().aspectRatio(fillAspectRatio)
@@ -106,54 +105,139 @@ fun LabPosterCard(
         ) {
             LabCardFace(model)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (model.title.isNotBlank()) {
-                Text(
-                    text = model.title,
-                    color = LabColors.Text,
-                    fontSize = 14.sp,
-                    lineHeight = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        LabCardText(model, Modifier.padding(top = 8.dp))
+    }
+}
+
+/** The one focus treatment for every card: a 3dp cream ring just outside the artwork, no scaling. */
+@Composable
+fun LabCardSurface(
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
+    containerColor: Color = LabColors.Surface3,
+    shape: Shape = RoundedCornerShape(LabDimens.cardRadius),
+    content: @Composable () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        interactionSource = interactionSource,
+        shape = CardDefaults.shape(shape),
+        colors = CardDefaults.colors(containerColor = containerColor),
+        scale = CardDefaults.scale(focusedScale = 1f),
+        border =
+            CardDefaults.border(
+                focusedBorder = Border(BorderStroke(3.dp, LabColors.Focus), inset = 2.dp, shape = shape),
+            ),
+        glow = CardDefaults.glow(),
+        modifier = modifier,
+        content = { content() },
+    )
+}
+
+/** Name (up to two lines) and one line of ratings. The block has a fixed height so rows never move. */
+@Composable
+private fun LabCardText(
+    model: LabCardModel,
+    modifier: Modifier = Modifier,
+) {
+    val blockHeight = with(LocalDensity.current) { 31.sp.toDp() + 2.dp + 17.sp.toDp() }
+    Column(modifier = modifier.fillMaxWidth().height(blockHeight)) {
+        Text(
+            text = model.title,
+            color = LabColors.Text,
+            fontSize = 12.5.sp,
+            lineHeight = 15.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = if (model.note == null) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        model.note?.let {
+            Text(
+                text = it,
+                color = LabColors.TextMuted,
+                fontSize = 11.5.sp,
+                lineHeight = 15.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        ) {
+            LabRatings(model.rating, model.critic)
+            if (model.rating == null && model.critic == null) {
+                model.meta?.let { LabMetaText(it, Modifier.weight(1f, fill = false)) }
             }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                model.sourceLabel?.let { LabSourcePill(it) }
-                (model.note ?: model.meta)?.let {
-                    Text(it, fontSize = 12.sp, color = LabColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            Box(Modifier.weight(1f))
+            model.runtime?.let { LabMetaText(it) }
         }
     }
 }
 
 @Composable
-fun LabSourcePill(
-    label: String,
+private fun LabMetaText(
+    text: String,
     modifier: Modifier = Modifier,
+) = Text(
+    text = text,
+    color = LabColors.TextSoft,
+    fontSize = 11.sp,
+    lineHeight = 15.sp,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier,
+)
+
+/** IMDb score in its yellow box and the Rotten Tomatoes score, at any text size. */
+@Composable
+fun LabRatings(
+    rating: String?,
+    critic: Int?,
+    fontSize: TextUnit = 11.sp,
 ) {
-    val (bg, fg) =
-        when (label) {
-            "In library" -> LabColors.Library to LabColors.OnLibrary
-            "Apple TV+" -> Color(0xFFE6E6E6) to Color(0xFF111111)
-            "OSN+" -> Color(0xFF5B2A86) to Color.White
-            else -> LabColors.Surface3 to LabColors.Text
+    val lineHeight = fontSize * 1.35f
+    rating?.let {
+        Text(
+            text = it,
+            color = Color(0xFF111111),
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier =
+                Modifier
+                    .background(LabColors.ImdbYellow, RoundedCornerShape(3.dp))
+                    .padding(horizontal = 4.dp),
+        )
+    }
+    critic?.let { score ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter =
+                    painterResource(
+                        if (score >= 60) R.drawable.ic_rotten_tomatoes_fresh else R.drawable.ic_rotten_tomatoes_rotten,
+                    ),
+                contentDescription = null,
+                modifier = Modifier.size(with(LocalDensity.current) { fontSize.toDp() }),
+            )
+            Text(
+                "$score%",
+                color = LabColors.TextSoft,
+                fontSize = fontSize,
+                lineHeight = lineHeight,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
-    Text(
-        text = label,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = fg,
-        maxLines = 1,
-        modifier =
-            modifier
-                .background(bg, RoundedCornerShape(5.dp))
-                .padding(horizontal = 7.dp, vertical = 2.dp),
-    )
+    }
 }
 
 @Composable
@@ -169,106 +253,23 @@ private fun LabCardFace(model: LabCardModel) {
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // Bottom gradient so the title stays readable on any artwork
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(0.3f)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))),
-        )
-        // Top row: ratings, watched / unwatched
+        model.sourceLabel?.let {
+            LabMark(it, Modifier.align(Alignment.TopStart).padding(6.dp))
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .fillMaxWidth()
-                    .padding(8.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
         ) {
-            model.rating?.let {
-                Text(
-                    text = it,
-                    color = Color(0xFF111111),
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier =
-                        Modifier
-                            .background(LabColors.ImdbYellow, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                )
-            }
-            model.critic?.let { score ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier
-                            .background(Color(0x9E000000), RoundedCornerShape(4.dp))
-                            .padding(start = 3.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
-                ) {
-                    Image(
-                        painter =
-                            painterResource(
-                                if (score >= 60) R.drawable.ic_rotten_tomatoes_fresh else R.drawable.ic_rotten_tomatoes_rotten,
-                            ),
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Text("$score%", color = LabColors.Text, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Box(Modifier.weight(1f))
-            if (model.favorite) {
-                Text("♥", color = Color(0xFFFF5A5F), fontSize = 13.sp, lineHeight = 13.sp)
-            }
-            if (model.watched) {
-                Text(
-                    "✓",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier =
-                        Modifier
-                            .background(LabColors.Watched, RoundedCornerShape(5.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            } else if (model.unwatchedCount > 0) {
-                Text(
-                    "${model.unwatchedCount}",
-                    color = LabColors.OnAccent,
-                    fontSize = 11.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier =
-                        Modifier
-                            .background(LabColors.Accent, RoundedCornerShape(5.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
+            if (model.favorite) LabMark("\u2665", contentColor = Color(0xFFFF7A7E))
+            when {
+                model.watched -> LabMark("\u2713", contentColor = LabColors.Ready)
+                model.unwatchedCount > 0 -> LabMark("${model.unwatchedCount}", contentColor = LabColors.AccentSoft)
+                model.ready -> LabReadyMark()
             }
         }
-        // Runtime pill bottom-right (title and meta sit under the card, the artwork already has the name)
-        val hasProgress = model.progress != null && model.progress > 0f && model.progress < 1f
-        model.runtime?.let {
-            Text(
-                text = it,
-                color = LabColors.Text,
-                fontSize = 11.sp,
-                lineHeight = 12.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 8.dp, bottom = if (hasProgress) 12.dp else 8.dp)
-                        .background(Color(0xB8000000), RoundedCornerShape(5.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
-        if (hasProgress) {
+        val progress = model.progress
+        if (progress != null && progress > 0f && progress < 1f) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -278,12 +279,48 @@ private fun LabCardFace(model: LabCardModel) {
             ) {
                 Box(
                     Modifier
-                        .fillMaxWidth(model.progress!!)
+                        .fillMaxWidth(progress)
                         .height(4.dp)
                         .background(LabColors.Accent),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LabMark(
+    text: String,
+    modifier: Modifier = Modifier,
+    contentColor: Color = LabColors.Text,
+) = Text(
+    text = text,
+    color = contentColor,
+    fontSize = 10.5.sp,
+    lineHeight = 14.sp,
+    fontWeight = FontWeight.SemiBold,
+    maxLines = 1,
+    modifier =
+        modifier
+            .background(Color(0xD9090B12), CircleShape)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+)
+
+/** Green play triangle on a dark disc: this title plays right now. */
+@Composable
+private fun LabReadyMark() {
+    Canvas(Modifier.size(18.dp)) {
+        drawCircle(Color(0xD9090B12))
+        val s = size.minDimension
+        drawPath(
+            Path().apply {
+                moveTo(s * .39f, s * .29f)
+                lineTo(s * .39f, s * .71f)
+                lineTo(s * .72f, s * .5f)
+                close()
+            },
+            LabColors.Ready,
+        )
     }
 }
 
@@ -304,19 +341,24 @@ fun labCardModel(
                 .ifBlank { null }
         }
     val progress = data.userData?.playedPercentage?.let { (it / 100.0).toFloat() }
+    val remaining =
+        if (progress != null && progress > 0f && progress < 1f) {
+            data.runTimeTicks?.let { labRemaining(it, data.userData?.playbackPositionTicks ?: 0L) }
+        } else {
+            null
+        }
     return LabCardModel(
         title = (if (isEpisode) data.seriesName else null) ?: item.name ?: "",
         meta = meta,
         imageUrl = imageUrl,
         rating = badges?.rating,
         critic = badges?.critic,
-        runtime = badges?.runtime,
+        runtime = if (remaining == null) badges?.runtime else null,
         progress = progress,
         watched = item.played && (progress == null || progress <= 0f || progress >= 1f),
         favorite = item.favorite,
         unwatchedCount = data.userData?.unplayedItemCount ?: 0,
-        sourceLabel = "In library",
-        note = if (progress != null && progress > 0f && progress < 1f) data.runTimeTicks?.let { ticks -> labRemaining(ticks, data.userData?.playbackPositionTicks ?: 0L) } else null,
+        note = listOfNotNull(if (isEpisode) item.subtitle else null, remaining).joinToString(" \u00b7 ").ifBlank { null },
     )
 }
 
@@ -345,7 +387,7 @@ fun LabItemCard(
     val width = if (wide) height * (16f / 9f) else height * (2f / 3f)
     if (item == null) {
         LabPosterCard(
-            model = LabCardModel(title = "", meta = null, imageUrl = null, sourceLabel = null),
+            model = LabCardModel(title = "", meta = null, imageUrl = null),
             onClick = onClick,
             onLongClick = onLongClick,
             modifier = modifier,

@@ -1,5 +1,13 @@
 package com.github.damontecres.wholphin.ui.detail.series
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import com.github.damontecres.wholphin.ui.lab.LabWatchLaterButton
+import com.github.damontecres.wholphin.ui.lab.labTmdbId
+import com.github.damontecres.wholphin.ui.lab.labSeerrType
+import com.github.damontecres.wholphin.ui.lab.LabSeasonEpisodes
 import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
 import com.github.damontecres.wholphin.ui.lab.LabDetailTitle
 import android.content.res.Resources
@@ -110,6 +118,7 @@ fun SeriesDetails(
     val context = LocalContext.current
 
     val state by viewModel.state.collectAsState()
+    val position by viewModel.position.collectAsState()
     val playlistState by playlistViewModel.playlistState.collectAsState()
 
     var overviewDialog by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
@@ -127,7 +136,13 @@ fun SeriesDetails(
                         // Confirm if marking whole series
                         showWatchConfirmation = true
                     } else {
-                        viewModel.setWatched(itemId, watched, null)
+                        val episodes = (viewModel.state.value.episodes as? EpisodeList.Success)?.episodes
+                        val index = episodes?.indices?.firstOrNull { episodes.getOrNull(it)?.id == itemId }
+                        if (index != null) {
+                            viewModel.setWatched(itemId, watched, index)
+                        } else {
+                            viewModel.setSeasonWatched(itemId, watched)
+                        }
                     }
                 },
                 onClickFavorite = { itemId, favorite ->
@@ -189,6 +204,12 @@ fun SeriesDetails(
                 preferences = preferences,
                 series = series,
                 seasons = state.seasons,
+                seasonIndex = position.seasonTabIndex,
+                episodes = state.episodes,
+                onChangeSeason = viewModel::showSeason,
+                onClickEpisode = { episode ->
+                    viewModel.navigateTo(Destination.Playback(episode))
+                },
                 trailers = state.trailers,
                 extras = state.extras,
                 people = state.people,
@@ -327,6 +348,10 @@ fun SeriesDetailsContent(
     preferences: UserPreferences,
     series: BaseItem,
     seasons: List<BaseItem?>,
+    seasonIndex: Int,
+    episodes: EpisodeList,
+    onChangeSeason: (Int) -> Unit,
+    onClickEpisode: (BaseItem) -> Unit,
     similar: List<BaseItem>,
     trailers: List<Trailer>,
     extras: List<ExtrasItem>,
@@ -385,11 +410,13 @@ fun SeriesDetailsContent(
                                 .bringIntoViewRequester(bringIntoViewRequester)
                                 .padding(top = HeaderUtils.topPadding, bottom = 16.dp),
                     )
+                    CompositionLocalProvider(LocalButtonLabels provides true) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier =
                             Modifier
-                                .padding(start = HeaderUtils.startPadding)
+                                .horizontalScroll(rememberScrollState())
+                                .padding(start = HeaderUtils.startPadding, end = 24.dp, top = 4.dp)
                                 .focusRequester(focusRequesters[HEADER_ROW])
                                 .focusRestorer(playFocusRequester)
                                 .focusGroup()
@@ -413,6 +440,22 @@ fun SeriesDetailsContent(
                                             }
                                         }
                                     },
+                        )
+                        val showHeader =
+                            Modifier.onFocusChanged {
+                                if (it.isFocused) {
+                                    scope.launch(ExceptionHandler()) {
+                                        bringIntoViewRequester.bringIntoView()
+                                    }
+                                }
+                            }
+                        series.labTmdbId()?.let { tmdbId ->
+                            LabWatchLaterButton(tmdbId, series.labSeerrType(), series.title, showHeader)
+                        }
+                        TrailerButton(
+                            trailers = trailers,
+                            trailerOnClick = trailerOnClick,
+                            modifier = showHeader,
                         )
                         ExpandableFaButton(
                             title = R.string.shuffle,
@@ -448,18 +491,6 @@ fun SeriesDetailsContent(
                             iconStringRes = R.string.fa_heart,
                             onClick = favoriteOnClick,
                             iconColor = if (favorite) Color.Red else Color.Unspecified,
-                            modifier =
-                                Modifier.onFocusChanged {
-                                    if (it.isFocused) {
-                                        scope.launch(ExceptionHandler()) {
-                                            bringIntoViewRequester.bringIntoView()
-                                        }
-                                    }
-                                },
-                        )
-                        TrailerButton(
-                            trailers = trailers,
-                            trailerOnClick = trailerOnClick,
                             modifier =
                                 Modifier.onFocusChanged {
                                     if (it.isFocused) {
@@ -507,6 +538,7 @@ fun SeriesDetailsContent(
                             )
                         }
                     }
+                    }
                     if (LAB_CARDS) {
                         com.github.damontecres.wholphin.ui.lab.LabTitleExtras(
                             item = series,
@@ -515,32 +547,31 @@ fun SeriesDetailsContent(
                     }
                 }
                 item {
-                    ItemRow(
-                        title = stringResource(R.string.tv_seasons) + " (${seasons.size})",
-                        items = seasons,
-                        onClickItem = { index, item ->
+                    LabSeasonEpisodes(
+                        seasons = seasons,
+                        seasonIndex = seasonIndex,
+                        episodes = episodes,
+                        onChangeSeason = onChangeSeason,
+                        onOpenSeason = { index, season ->
                             position = SEASONS_ROW
-                            onClickItem.invoke(index, item)
+                            onClickItem.invoke(index, season)
                         },
-                        onLongClickItem = { index, item ->
+                        onLongClickSeason = { index, season ->
                             position = SEASONS_ROW
-                            onLongClickItem.invoke(index, item)
+                            onLongClickItem.invoke(index, season)
+                        },
+                        onClickEpisode = {
+                            position = SEASONS_ROW
+                            onClickEpisode.invoke(it)
+                        },
+                        onLongClickEpisode = { index, episode ->
+                            position = SEASONS_ROW
+                            onLongClickItem.invoke(index, episode)
                         },
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequesters[SEASONS_ROW]),
-                        cardContent = @Composable { index, item, mod, onClick, onLongClick ->
-                            SeasonCard(
-                                item = item,
-                                onClick = onClick,
-                                onLongClick = onLongClick,
-                                imageHeight = Cards.height2x3,
-                                imageWidth = Dp.Unspecified,
-                                showImageOverlay = true,
-                                modifier = mod,
-                            )
-                        },
                     )
                 }
                 if (people.isNotEmpty()) {
@@ -670,7 +701,11 @@ fun SeriesDetailsHeader(
         modifier = modifier,
     ) {
         if (LAB_CARDS) {
-            LabDetailTitle(series)
+            LabDetailTitle(
+                item = series,
+                showLogo = showLogo,
+                modifier = Modifier.fillMaxWidth(.75f).padding(start = HeaderUtils.startPadding),
+            )
         } else {
             TitleOrLogo(
                 item = series,
@@ -696,7 +731,7 @@ fun SeriesDetailsHeader(
                 val studios = remember { series.studioNames }
                 GenreText(
                     studios,
-                    textStyle = MaterialTheme.typography.bodyLarge,
+                    textStyle = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(start = HeaderUtils.startPadding),
                 )
             }

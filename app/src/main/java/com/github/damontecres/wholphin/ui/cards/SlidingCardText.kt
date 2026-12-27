@@ -26,7 +26,8 @@ fun SlidingCardText(
 ) {
     val spaceBetween =
         animateDpAsState(
-            if (focused) spaceBetweenFocused else spaceBetweenUnfocused,
+            // Sahra: the text stays where it is; only the ring shows focus
+            spaceBetweenFocused,
             label = "spaceBetween",
         )
     Column(

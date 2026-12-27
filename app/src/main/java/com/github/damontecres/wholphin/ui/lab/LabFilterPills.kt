@@ -2,19 +2,31 @@ package com.github.damontecres.wholphin.ui.lab
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
 import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
@@ -73,38 +85,80 @@ fun LabActiveFilterPills(
     }
 }
 
+/**
+ * Sahra chip: glass by default, gold when it is on, cream when focused.
+ * Used for filters, library tabs and quick switches.
+ */
+@Composable
+fun LabChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    opensList: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+) {
+    Surface(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = if (active) LabColors.Accent.copy(alpha = .2f) else LabColors.Glass,
+                contentColor = if (active) LabColors.AccentSoft else LabColors.Text,
+                focusedContainerColor = LabColors.Focus,
+                focusedContentColor = LabColors.OnFocus,
+                pressedContainerColor = LabColors.Focus,
+                pressedContentColor = LabColors.OnFocus,
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        modifier = modifier.height(32.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxHeight().padding(horizontal = 15.dp),
+        ) {
+            Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            if (opensList) {
+                val color = LocalContentColor.current
+                Canvas(Modifier.size(width = 9.dp, height = 5.dp)) {
+                    val stroke = 1.8.dp.toPx()
+                    drawLine(color, Offset(0f, 0f), Offset(size.width / 2, size.height), stroke, StrokeCap.Round)
+                    drawLine(color, Offset(size.width / 2, size.height), Offset(size.width, 0f), stroke, StrokeCap.Round)
+                }
+            }
+        }
+    }
+}
+
+/** One line of chips that slides sideways when it is longer than the screen. */
+@Composable
+fun LabChipRow(
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    LabEdgeScroll {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier.focusRestorer().focusGroup(),
+            content = content,
+        )
+    }
+}
+
 @Composable
 fun LabPill(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     outlined: Boolean = false,
-) {
-    Surface(
-        onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = if (outlined) Color.Transparent else Color(0x29F2B544),
-                contentColor = if (outlined) LabColors.TextSoft else LabColors.Accent,
-                focusedContainerColor = LabColors.Accent,
-                focusedContentColor = LabColors.OnAccent,
-            ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-        modifier = modifier,
-    ) {
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-        )
-    }
-}
+) = LabChip(text = text, onClick = onClick, modifier = modifier, active = !outlined)
 
 /**
- * Wholphin Lab: filters as direct buttons ("Genres", "Era (from)", "Rating"...).
- * Active ones are filled; "Clear" appears when any filter is on.
+ * Filters as direct buttons ("Genres", "Era (from)", "Rating"...), each one
+ * opens its list. Active ones are gold; "Reset" appears when any filter is on.
  */
 @Composable
 fun LabFilterChips(
@@ -114,17 +168,12 @@ fun LabFilterChips(
     onClear: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    androidx.compose.foundation.layout.Row(
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        modifier = modifier,
-    ) {
-        labels.forEachIndexed { i, label ->
-            val on = active.getOrElse(i) { false }
-            LabPill(text = if (on) "$label ✓" else label, onClick = { onClick(i) }, outlined = !on)
+    LabChipRow(modifier) {
+        itemsIndexed(labels) { i, label ->
+            LabChip(text = label, active = active.getOrElse(i) { false }, opensList = true, onClick = { onClick(i) })
         }
         if (onClear != null) {
-            LabPill(text = "Clear", onClick = onClear, outlined = true)
+            item { LabChip(text = stringResource(R.string.reset), onClick = onClear) }
         }
     }
 }

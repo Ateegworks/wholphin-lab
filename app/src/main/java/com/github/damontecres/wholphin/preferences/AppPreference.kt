@@ -624,6 +624,18 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.lab_hide_low_rated_off,
             )
 
+        val HideOld =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.lab_hide_old,
+                defaultValue = true,
+                getter = { !it.labShowOld },
+                setter = { prefs, value ->
+                    prefs.update { labShowOld = !value }
+                },
+                summaryOn = R.string.lab_hide_old_on,
+                summaryOff = R.string.lab_hide_old_off,
+            )
+
         val PreferImax =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.lab_prefer_imax,
@@ -1235,7 +1247,7 @@ val basicPreferences =
     listOf(
         PreferenceGroup(
             title = R.string.lab_browse,
-            preferences = listOf(AppPreference.HideLowRated, AppPreference.PreferImax),
+            preferences = listOf(AppPreference.HideLowRated, AppPreference.HideOld, AppPreference.PreferImax),
         ),
         PreferenceGroup(
             title = R.string.lab_audio,

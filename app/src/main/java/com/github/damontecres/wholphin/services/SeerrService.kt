@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.services
 
+import com.github.damontecres.wholphin.data.filter.labDefaultFromYear
 import com.github.damontecres.wholphin.api.seerr.SeerrApiClient
 import com.github.damontecres.wholphin.api.seerr.model.CreditCast
 import com.github.damontecres.wholphin.api.seerr.model.CreditCrew
@@ -544,4 +545,4 @@ fun List<DiscoverItem>.labVisible(): List<DiscoverItem> =
 
 /** Wholphin Lab: drop titles before 1990 from suggestion rows (search and filters with the era cleared still show them). */
 fun List<DiscoverItem>.labRecent(): List<DiscoverItem> =
-    filter { item -> item.releaseDate?.let { it.year >= com.github.damontecres.wholphin.data.filter.LAB_DEFAULT_FROM_YEAR } ?: true }
+    filter { item -> item.releaseDate?.let { it.year >= (labDefaultFromYear() ?: 0) } ?: true }

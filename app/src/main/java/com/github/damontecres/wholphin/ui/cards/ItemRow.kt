@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.ui.lab.LabDimens
+import com.github.damontecres.wholphin.ui.lab.LabEdgeScroll
 import com.github.damontecres.wholphin.ui.rememberInt
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -43,7 +45,7 @@ fun <T> ItemRow(
         onLongClick: () -> Unit,
     ) -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 16.dp,
+    horizontalPadding: Dp = LabDimens.cardGap,
     showViewMore: Boolean = false,
     viewMoreCardContent: @Composable (Modifier) -> Unit = {},
 ) {
@@ -56,7 +58,7 @@ fun <T> ItemRow(
     val currentOnLongClickItem by rememberUpdatedState(onLongClickItem)
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier =
             modifier.focusProperties {
                 onEnter = {
@@ -66,62 +68,64 @@ fun <T> ItemRow(
     ) {
         ItemRowTitle(title)
 
-        LazyRow(
-            state = state,
-            horizontalArrangement = Arrangement.spacedBy(horizontalPadding),
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 8.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .focusGroup()
-                    .focusRestorer(firstFocus)
-                    .focusRequester(focusRequester),
-        ) {
-            itemsIndexed(items) { index, item ->
-                val cardModifier =
-                    remember(index, position) {
-                        if (index == position) {
-                            Modifier.focusRequester(firstFocus)
-                        } else {
-                            Modifier
-                        }
-                    }
-
-                val onClick =
-                    remember(index, item) {
-                        {
-                            position = index
-                            if (item != null) currentOnClickItem(index, item)
-                        }
-                    }
-
-                val onLongClick =
-                    remember(index, item) {
-                        {
-                            position = index
-                            if (item != null) currentOnLongClickItem(index, item)
-                        }
-                    }
-
-                cardContent.invoke(
-                    index,
-                    item,
-                    cardModifier,
-                    onClick,
-                    onLongClick,
-                )
-            }
-            if (showViewMore) {
-                item {
+        LabEdgeScroll {
+            LazyRow(
+                state = state,
+                horizontalArrangement = Arrangement.spacedBy(horizontalPadding),
+                contentPadding = PaddingValues(start = 8.dp, end = 24.dp, top = 5.dp, bottom = 5.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .focusGroup()
+                        .focusRestorer(firstFocus)
+                        .focusRequester(focusRequester),
+            ) {
+                itemsIndexed(items) { index, item ->
                     val cardModifier =
-                        remember(items.size, position) {
-                            if (position == items.size) {
+                        remember(index, position) {
+                            if (index == position) {
                                 Modifier.focusRequester(firstFocus)
                             } else {
                                 Modifier
                             }
                         }
-                    viewMoreCardContent.invoke(cardModifier)
+
+                    val onClick =
+                        remember(index, item) {
+                            {
+                                position = index
+                                if (item != null) currentOnClickItem(index, item)
+                            }
+                        }
+
+                    val onLongClick =
+                        remember(index, item) {
+                            {
+                                position = index
+                                if (item != null) currentOnLongClickItem(index, item)
+                            }
+                        }
+
+                    cardContent.invoke(
+                        index,
+                        item,
+                        cardModifier,
+                        onClick,
+                        onLongClick,
+                    )
+                }
+                if (showViewMore) {
+                    item {
+                        val cardModifier =
+                            remember(items.size, position) {
+                                if (position == items.size) {
+                                    Modifier.focusRequester(firstFocus)
+                                } else {
+                                    Modifier
+                                }
+                            }
+                        viewMoreCardContent.invoke(cardModifier)
+                    }
                 }
             }
         }
@@ -135,8 +139,8 @@ fun ItemRowTitle(
     modifier: Modifier = Modifier,
 ) = Text(
     text = title,
-    // Wholphin Lab: prototype row headers (20sp bold)
-    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+    // Sahra row headers
+    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
     color = MaterialTheme.colorScheme.onBackground,
     modifier = modifier.padding(start = 8.dp),
 )

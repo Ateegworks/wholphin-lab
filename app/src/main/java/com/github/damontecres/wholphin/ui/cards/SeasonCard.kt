@@ -171,6 +171,7 @@ fun SeasonCard(
         modifier = modifier.size(width, height),
     ) {
         Card(
+            scale = CardDefaults.scale(focusedScale = 1f),
             modifier =
                 Modifier
                     .size(imageWidth, imageHeight)

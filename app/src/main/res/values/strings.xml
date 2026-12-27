@@ -999,5 +999,19 @@
     <string name="lab_smart_downmix_on">Keeps the centre (voices) clear and folds surround and LFE in for stereo + subwoofer</string>
     <string name="lab_voice_level">Voice level</string>
     <string name="lab_loud_limit">Loud sounds limit</string>
+    <string name="lab_my_list">My list</string>
+    <string name="lab_view_title">View title</string>
+    <string name="lab_another_pick">Another pick</string>
+    <string name="lab_watch_later">Watch later</string>
+    <string name="lab_in_watch_later">In Watch later</string>
+    <string name="lab_watch_later_empty">Nothing here yet. Hold OK on any title to add it.</string>
+    <string name="lab_requests">Requests</string>
     <string name="lab_era">Era (from)</string>
+    <string name="lab_start_now_ends_at">Start now, ends at %1$s</string>
+    <string name="lab_episodes">Episodes</string>
+    <string name="lab_season_page">Season page</string>
+    <string name="lab_hide_old">Hide titles from before 1990</string>
+    <string name="lab_hide_old_on">Suggestions and Discover start from 1990. Search, your library and your lists still show older titles</string>
+    <string name="lab_hide_old_off">Older titles are suggested too</string>
+    <string name="lab_search_hint">Films, series and people</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.detail.discover
 
+import com.github.damontecres.wholphin.ui.lab.LabWatchLaterButton
+import com.github.damontecres.wholphin.data.model.SeerrItemType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -212,7 +214,7 @@ fun DiscoverMovieDetailsContent(
     Box(modifier = modifier) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(bottom = 60.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item {
@@ -253,6 +255,11 @@ fun DiscoverMovieDetailsContent(
                         },
                         canRequest = userConfig.canRequestMovies,
                         canCancel = canCancel,
+                        afterFirst = { buttonModifier ->
+                            movie.id?.let { tmdbId ->
+                                LabWatchLaterButton(tmdbId, SeerrItemType.MOVIE, movie.title, buttonModifier)
+                            }
+                        },
                         trailers = trailers,
                         trailerOnClick = trailerOnClick,
                         modifier =

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -177,6 +178,7 @@ fun NextUpCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
+        scale = CardDefaults.scale(focusedScale = 1f),
         modifier = modifier,
         onClick = onClick,
         interactionSource = interactionSource,

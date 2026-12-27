@@ -7,6 +7,10 @@ object LabSettings {
     @Volatile
     var preferImax: Boolean = true
 
+    /** Leave titles released before 1990 out of suggestions and Discover. */
+    @Volatile
+    var hideOld: Boolean = true
+
     /** 5.1 -> stereo mix for stereo + subwoofer. */
     @Volatile
     var smartDownmix: Boolean = true
@@ -24,6 +28,7 @@ object LabSettings {
 
     fun update(prefs: AppPreferences) {
         LabRatingFilter.enabled = !prefs.labShowLowRated
+        hideOld = !prefs.labShowOld
         preferImax = !prefs.labNoImaxPreference
         smartDownmix = !prefs.labNoSmartDownmix
         voiceLevel = prefs.labVoiceLevel.coerceIn(0, 10)

@@ -1,5 +1,10 @@
 package com.github.damontecres.wholphin.ui.detail.discover
 
+import com.github.damontecres.wholphin.ui.lab.LabWatchLaterButton
+import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.ui.lab.LabHeroTitle
+import com.github.damontecres.wholphin.ui.lab.LabFacts
+import com.github.damontecres.wholphin.ui.lab.formatLabRating
 import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -293,6 +298,11 @@ fun DiscoverSeriesDetailsContent(
                             },
                             canRequest = userConfig.canRequestTv,
                             canCancel = canCancel,
+                            afterFirst = { buttonModifier ->
+                                series.id?.let { tmdbId ->
+                                    LabWatchLaterButton(tmdbId, SeerrItemType.TV, series.name, buttonModifier)
+                                }
+                            },
                             trailers = trailers,
                             trailerOnClick = trailerOnClick,
                             modifier =
@@ -447,10 +457,9 @@ fun DiscoverSeriesDetailsHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier,
     ) {
-        TitleOrLogo(
-            title = series.name,
-            logoImageUrl = logoImageUrl,
-            showLogo = showLogo,
+        LabHeroTitle(
+            title = series.name ?: "",
+            logoUrl = logoImageUrl.takeIf { showLogo },
             modifier =
                 Modifier
                     .fillMaxWidth(.75f)
@@ -464,7 +473,7 @@ fun DiscoverSeriesDetailsHeader(
             val details =
                 remember(series, rating, resources) {
                     buildList {
-                        series.firstAirDate?.let(::add)
+                        series.firstAirDate?.take(4)?.takeIf { it.isNotBlank() }?.let(::add)
                         series.episodeRunTime
                             ?.average()
                             ?.takeIf { !it.isNaN() && it > 0 }
@@ -472,19 +481,16 @@ fun DiscoverSeriesDetailsHeader(
                             ?.roundMinutes
                             ?.let { add(resources.formatDuration(it)) }
                         // TODO
-                    }.let {
-                        listToDotString(
-                            it,
-                            rating?.audienceRating,
-                            rating?.criticRating?.toFloat(),
-                        )
-                    }
+                        series.genres?.mapNotNull { it.name }?.take(3)?.joinToString(", ")?.takeIf { it.isNotBlank() }?.let(::add)
+                    }.joinToString("   ")
                 }
 
-            QuickDetailsText(details, Modifier.padding(start = HeaderUtils.startPadding))
-            series.genres?.mapNotNull { it.name }?.letNotEmpty {
-                GenreText(it, Modifier.padding(start = HeaderUtils.startPadding, bottom = 4.dp))
-            }
+            LabFacts(
+                rating = formatLabRating(rating?.audienceRating?.toDouble() ?: series.voteAverage?.toDouble()),
+                critic = rating?.criticRating,
+                meta = details,
+                modifier = Modifier.padding(start = HeaderUtils.startPadding, top = 6.dp, bottom = 4.dp),
+            )
             series.overview?.let { overview ->
                 OverviewText(
                     overview = overview,

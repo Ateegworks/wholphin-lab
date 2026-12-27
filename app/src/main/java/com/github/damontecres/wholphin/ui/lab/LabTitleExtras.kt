@@ -283,7 +283,7 @@ fun BaseItem.labTmdbId(): Int? =
 
 fun BaseItem.labSeerrType(): SeerrItemType = if (type == BaseItemKind.SERIES) SeerrItemType.TV else SeerrItemType.MOVIE
 
-/** Watch later button + "Where to watch" for a library title. */
+/** "Where to watch" for a library title. */
 @Composable
 fun LabTitleExtras(
     item: BaseItem,
@@ -293,7 +293,7 @@ fun LabTitleExtras(
     LabTitleExtras(tmdbId, item.labSeerrType(), item.title, modifier)
 }
 
-/** Watch later button + "Where to watch" (Saudi Arabia, subscription services). */
+/** "Where to watch" (Saudi Arabia, subscription services). */
 @Composable
 fun LabTitleExtras(
     tmdbId: Int,
@@ -305,29 +305,15 @@ fun LabTitleExtras(
     val context = LocalContext.current
     LaunchedEffect(tmdbId, type) { viewModel.load(tmdbId, type, title) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val ids by viewModel.watchLater.ids.collectAsStateWithLifecycle()
-    if (!state.seerrActive) return
-    val inList = tmdbId in ids
+    if (state.providers.isEmpty()) return
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        LabPill(
-            text = if (inList) "✓ In Watch later" else "+ Watch later",
-            onClick = { viewModel.toggleWatchLater(context) },
-            outlined = !inList,
-        )
-        if (state.providers.isNotEmpty()) {
-            Text(
-                text = "Where to watch",
-                fontSize = 13.sp,
-                color = LabColors.TextMuted,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-            state.providers.take(5).forEach { provider ->
-                LabProviderChip(provider = provider, onClick = { openProviderApp(context, provider) })
-            }
+        Text(text = "Where to watch", fontSize = 13.sp, color = LabColors.TextMuted)
+        state.providers.take(5).forEach { provider ->
+            LabProviderChip(provider = provider, onClick = { openProviderApp(context, provider) })
         }
     }
 }
@@ -343,12 +329,14 @@ fun LabProviderChip(
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = LabColors.Surface3,
+                containerColor = LabColors.Glass,
                 contentColor = LabColors.Text,
-                focusedContainerColor = LabColors.Accent,
-                focusedContentColor = LabColors.OnAccent,
+                focusedContainerColor = LabColors.Focus,
+                focusedContentColor = LabColors.OnFocus,
+                pressedContainerColor = LabColors.Focus,
+                pressedContentColor = LabColors.OnFocus,
             ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier = modifier,
     ) {
         Row(

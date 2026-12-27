@@ -78,6 +78,7 @@ fun EditTextBox(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
             errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
             errorTextColor = MaterialTheme.colorScheme.onErrorContainer,
+            focusedIndicatorColor = MaterialTheme.colorScheme.border,
         )
     val textColor =
         when {
@@ -233,6 +234,7 @@ fun EditTextBox(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
             errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
             errorTextColor = MaterialTheme.colorScheme.onErrorContainer,
+            focusedIndicatorColor = MaterialTheme.colorScheme.border,
         )
     CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
         BasicTextField(
@@ -324,6 +326,7 @@ fun SearchEditTextBox(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     height: Dp = 40.dp,
+    placeholder: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     EditTextBox(
@@ -352,6 +355,7 @@ fun SearchEditTextBox(
         enabled = enabled,
         readOnly = readOnly,
         height = height,
+        placeholder = placeholder,
         interactionSource = interactionSource,
     )
 }

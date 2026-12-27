@@ -276,4 +276,5 @@ message AppPreferences {
   int32 lab_voice_level = 20;
   // Wholphin Lab: loud-sound limit 0-10 (0 = off)
   int32 lab_loud_limit = 21;
+  bool lab_show_old = 22;
 }

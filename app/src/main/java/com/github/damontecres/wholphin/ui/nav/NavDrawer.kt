@@ -1,16 +1,16 @@
 package com.github.damontecres.wholphin.ui.nav
 
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.onFocusChanged
 import com.github.damontecres.wholphin.ui.lab.LabNavItem
-import com.github.damontecres.wholphin.ui.lab.LabTopNav
+import com.github.damontecres.wholphin.ui.lab.LabChip
+import com.github.damontecres.wholphin.ui.lab.LabChipRow
+import com.github.damontecres.wholphin.ui.lab.LabDimens
+import com.github.damontecres.wholphin.ui.lab.LabIcons
+import com.github.damontecres.wholphin.ui.lab.LabRail
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.focus.focusRestorer
+import org.jellyfin.sdk.model.api.BaseItemKind
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -275,8 +275,25 @@ data class ServerNavDrawerItem(
     }
 }
 
-/** Wholphin Lab: use the top navigation bar instead of the side drawer */
-const val LAB_TOP_NAV = true
+/** Sahra: use the left rail instead of Wholphin's side drawer */
+const val LAB_RAIL = true
+
+/** Title, person and episode pages use the whole screen; every other page keeps the rail. */
+private val Destination.labShowsRail: Boolean
+    get() =
+        when (this) {
+            is Destination.SeriesOverview, is Destination.DiscoveredItem -> false
+            is Destination.MediaItem -> type in labRailItemTypes
+            else -> true
+        }
+
+private val labRailItemTypes =
+    setOf(
+        BaseItemKind.COLLECTION_FOLDER,
+        BaseItemKind.USER_VIEW,
+        BaseItemKind.FOLDER,
+        BaseItemKind.PLAYLISTS_FOLDER,
+    )
 
 private const val HOME_INDEX = -1
 private const val SEARCH_INDEX = -2
@@ -309,7 +326,7 @@ fun NavDrawer(
     val focusRequester = remember { FocusRequester() }
 
     // If the user presses back while on the home page, open the nav drawer, another back press will quit the app
-    BackHandler(enabled = !LAB_TOP_NAV && (drawerState.currentValue == DrawerValue.Closed && destination is Destination.Home)) {
+    BackHandler(enabled = !LAB_RAIL && (drawerState.currentValue == DrawerValue.Closed && destination is Destination.Home)) {
         drawerState.setValue(DrawerValue.Open)
         focusRequester.requestFocus()
     }
@@ -341,35 +358,37 @@ fun NavDrawer(
             ),
     )
 
-    if (LAB_TOP_NAV) {
-        val labNavFocus = remember { FocusRequester() }
-        val focusManager = LocalFocusManager.current
-        var navHasFocus by remember { mutableStateOf(false) }
-        // TV pattern (Google TV / Apple TV): the bar is shown at the top of a page,
-        // slides away once you move down into the content, and comes back when
-        // Up can't move any further (or Back on the home page).
-        var navCollapsed by remember(destination) { mutableStateOf(false) }
-        var focusNavWhenShown by remember { mutableStateOf(false) }
-        fun showNav() {
-            navCollapsed = false
-            focusNavWhenShown = true
-        }
-        LaunchedEffect(navCollapsed, focusNavWhenShown) {
-            if (!navCollapsed && focusNavWhenShown) {
-                kotlinx.coroutines.delay(50)
-                labNavFocus.tryRequestFocus()
-                focusNavWhenShown = false
-            }
-        }
-        // Back on Home/Browse: first to the top of the page, then to the top bar;
-        // on Home a further back leaves the app
-        BackHandler(enabled = (destination is Destination.Home || destination is Destination.Discover) && !navHasFocus) {
-            if (!com.github.damontecres.wholphin.ui.lab.LabBackToTop.handle()) showNav()
+    if (LAB_RAIL) {
+        val railFocus = remember { FocusRequester() }
+        val contentFocus = remember { FocusRequester() }
+        var railHasFocus by remember { mutableStateOf(false) }
+        val showRail = destination.labShowsRail
+
+        // Libraries and extras, in the drawer's index order (visible items, then "more")
+        val all = serviceState.items + serviceState.moreItems
+        val libraries = all.withIndex().filter { it.value is ServerNavDrawerItem }
+        val isTopLevel =
+            destination is Destination.Home ||
+                destination is Destination.Discover ||
+                destination is Destination.Favorites ||
+                destination is Destination.Search ||
+                libraries.any { (it.value as ServerNavDrawerItem).destination == destination }
+
+        // Back on a main page: first to the start of the page, then to the rail.
+        // From the rail, Back goes on as usual (home, then out of the app).
+        BackHandler(enabled = isTopLevel && !railHasFocus) {
+            if (!com.github.damontecres.wholphin.ui.lab.LabBackToTop.handle()) railFocus.tryRequestFocus()
         }
         val labItems =
             buildList {
                 add(
-                    LabNavItem("home", stringResource(R.string.home), selectedIndex == HOME_INDEX) {
+                    LabNavItem("search", stringResource(R.string.search), LabIcons.Search, selectedIndex == SEARCH_INDEX) {
+                        viewModel.setIndex(SEARCH_INDEX)
+                        viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
+                    },
+                )
+                add(
+                    LabNavItem("home", stringResource(R.string.home), LabIcons.Home, selectedIndex == HOME_INDEX) {
                         viewModel.setIndex(HOME_INDEX)
                         if (destination is Destination.Home) {
                             viewModel.navigationManager.reloadHome()
@@ -379,20 +398,10 @@ fun NavDrawer(
                         }
                     },
                 )
-                if (serviceState.nowPlayingEnabled) {
-                    add(
-                        LabNavItem("nowplaying", stringResource(R.string.now_playing), selectedIndex == NOW_PLAYING_INDEX) {
-                            viewModel.setIndex(NOW_PLAYING_INDEX)
-                            viewModel.navigationManager.navigateTo(Destination.NowPlaying)
-                        },
-                    )
-                }
-                // Libraries and extras, in the drawer's index order (visible items, then "more")
-                val all = serviceState.items + serviceState.moreItems
                 val discoverIndex = all.indexOfFirst { it is NavDrawerItem.Discover }
                 if (discoverIndex >= 0) {
                     add(
-                        LabNavItem("browse", "Browse", selectedIndex == discoverIndex) {
+                        LabNavItem("discover", stringResource(R.string.discover), LabIcons.Discover, selectedIndex == discoverIndex) {
                             viewModel.onClickDrawerItem(discoverIndex, all[discoverIndex])
                         },
                     )
@@ -400,74 +409,71 @@ fun NavDrawer(
                 val favoritesIndex = all.indexOfFirst { it is NavDrawerItem.Favorites }
                 if (favoritesIndex >= 0) {
                     add(
-                        LabNavItem("mylist", "My List", selectedIndex == favoritesIndex) {
+                        LabNavItem("mylist", stringResource(R.string.lab_my_list), LabIcons.MyList, selectedIndex == favoritesIndex) {
                             viewModel.onClickDrawerItem(favoritesIndex, all[favoritesIndex])
                         },
                     )
                 }
-                all.forEachIndexed { index, item ->
-                    if (item is ServerNavDrawerItem) {
-                        add(
-                            LabNavItem(item.id, item.name(context), selectedIndex == index) {
-                                viewModel.onClickDrawerItem(index, item)
-                            },
-                        )
-                    }
+                libraries.firstOrNull()?.let { first ->
+                    add(
+                        LabNavItem("library", stringResource(R.string.library), LabIcons.Library, libraries.any { it.index == selectedIndex }) {
+                            viewModel.onClickDrawerItem(first.index, first.value)
+                        },
+                    )
                 }
-            }
-        Column(modifier = modifier) {
-            AnimatedVisibility(
-                visible = !navCollapsed,
-                enter = expandVertically(expandFrom = Alignment.Top),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top),
-            ) {
-                LabTopNav(
-                    items = labItems,
-                    profileInitial = (user.name ?: "?").take(1).uppercase(),
-                    onProfileClick = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
-                    onSearchClick = {
-                        viewModel.setIndex(SEARCH_INDEX)
-                        viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
-                    },
-                    onSettingsClick = {
+                if (serviceState.nowPlayingEnabled) {
+                    add(
+                        LabNavItem("nowplaying", stringResource(R.string.now_playing), LabIcons.Music, selectedIndex == NOW_PLAYING_INDEX) {
+                            viewModel.setIndex(NOW_PLAYING_INDEX)
+                            viewModel.navigationManager.navigateTo(Destination.NowPlaying)
+                        },
+                    )
+                }
+                add(
+                    LabNavItem("settings", stringResource(R.string.settings), LabIcons.Settings, false) {
                         viewModel.navigationManager.navigateTo(Destination.Settings(PreferenceScreenOption.BASIC))
                     },
-                    searchSelected = selectedIndex == SEARCH_INDEX,
-                    modifier =
-                        Modifier
-                            .focusRequester(labNavFocus)
-                            .onFocusChanged { navHasFocus = it.hasFocus },
                 )
             }
-            Box(
+        Box(modifier = modifier) {
+            Column(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .onPreviewKeyEvent { event ->
-                            if (navHasFocus || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            when (event.key) {
-                                Key.DirectionDown -> {
-                                    if (!navCollapsed) navCollapsed = true
-                                    false
-                                }
-
-                                Key.DirectionUp -> {
-                                    if (!focusManager.moveFocus(FocusDirection.Up)) showNav()
-                                    true
-                                }
-
-                                else -> false
-                            }
-                        },
+                        .padding(start = if (showRail) LabDimens.contentStart - 8.dp else 48.dp, end = 16.dp)
+                        .focusRequester(contentFocus)
+                        .focusRestorer()
+                        .focusGroup(),
             ) {
+                // One Library item in the rail: the libraries themselves are chips above the page
+                if (libraries.size > 1 && libraries.any { (it.value as ServerNavDrawerItem).destination == destination }) {
+                    LabChipRow(modifier = Modifier.padding(start = 8.dp, top = 16.dp)) {
+                        items(libraries, key = { it.value.id }) { library ->
+                            LabChip(
+                                text = library.value.name(context),
+                                active = library.index == selectedIndex,
+                                onClick = {
+                                    if (library.index != selectedIndex) viewModel.onClickDrawerItem(library.index, library.value)
+                                },
+                            )
+                        }
+                    }
+                }
                 DestinationContent(
                     destination = destination,
                     preferences = preferences,
                     onClearBackdrop = onClearBackdrop,
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(start = 24.dp, end = 16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (showRail) {
+                LabRail(
+                    items = labItems,
+                    profileName = user.name ?: server.name ?: "?",
+                    onProfileClick = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
+                    contentFocus = contentFocus,
+                    onFocusChange = { railHasFocus = it },
+                    modifier = Modifier.focusRequester(railFocus),
                 )
             }
         }
