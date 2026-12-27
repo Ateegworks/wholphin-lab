@@ -73,6 +73,7 @@ class SeerrService
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
                 .labVisible()
+                .labRecent()
 
         suspend fun discoverMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -81,6 +82,7 @@ class SeerrService
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
                 .labVisible()
+                .labRecent()
 
         suspend fun trending(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -89,6 +91,7 @@ class SeerrService
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
                 .labVisible()
+                .labRecent()
 
         suspend fun upcomingMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -538,3 +541,7 @@ val MediaInfo.jellyfinIdAsString: String?
 fun List<DiscoverItem>.labVisible(): List<DiscoverItem> =
     filterNot { com.github.damontecres.wholphin.util.LabSafety.isBlocked(it) || com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
         .distinctBy { it.type to it.id }
+
+/** Wholphin Lab: drop titles before 1990 from suggestion rows (search and filters with the era cleared still show them). */
+fun List<DiscoverItem>.labRecent(): List<DiscoverItem> =
+    filter { item -> item.releaseDate?.let { it.year >= com.github.damontecres.wholphin.data.filter.LAB_DEFAULT_FROM_YEAR } ?: true }

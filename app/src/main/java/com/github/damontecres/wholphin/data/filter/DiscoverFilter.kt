@@ -67,7 +67,8 @@ data class DiscoverFilter(
     val status: List<TvShowStatus>? = null,
     val certification: List<String>? = null,
     // Wholphin Lab: only titles released from this year until today (e.g. 1960 = "1960+")
-    val fromYear: Int? = null,
+    // Wholphin Lab: titles before 1990 hidden by default; clear the Era filter to see them (search ignores it)
+    val fromYear: Int? = LAB_DEFAULT_FROM_YEAR,
 //    val certificationGte: String? = null,
 //    val certificationLte: String? = null,
 //    val certificationCountry: String? = null, // US
@@ -299,3 +300,7 @@ data object DiscoverEraFilter : DiscoverFilterBy<Int> {
         filter: DiscoverFilter,
     ): DiscoverFilter = filter.copy(fromYear = value)
 }
+
+
+/** Wholphin Lab: default "Era (from)" for browse and home rows. */
+const val LAB_DEFAULT_FROM_YEAR = 1990

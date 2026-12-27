@@ -29,6 +29,8 @@ import com.github.damontecres.wholphin.data.filter.DiscoverFilter
 import com.github.damontecres.wholphin.data.filter.DiscoverSort
 import com.github.damontecres.wholphin.data.filter.DiscoverSortAndDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -114,24 +116,62 @@ class LabHomeDiscoverViewModel
                 val topMovies = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 2000)
                 val topSeries = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 500)
                 val topAnime = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 300, genreIds = listOf(16), language = "ja")
+                fun movieRow(title: String, f: DiscoverFilter) =
+                    Triple(title, suspend { movies(f) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_MOVIES, 0, f, StringStringProvider(title)))
+
+                fun tvRow(title: String, f: DiscoverFilter) =
+                    Triple(title, suspend { tv(f) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_TV, 0, f, StringStringProvider(title)))
+
+                fun g(vararg ids: Int) = DiscoverFilter(genreIds = ids.toList())
                 val sources =
                     listOf(
                         Triple("Trending this week", suspend { seerrService.trending() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.TRENDING)),
-                        Triple("Top rated movies", suspend { movies(topMovies) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_MOVIES, 0, topMovies, StringStringProvider("Top rated movies"))),
-                        Triple("Top rated series", suspend { tv(topSeries) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_TV, 0, topSeries, StringStringProvider("Top rated series"))),
-                        Triple("Top rated anime", suspend { tv(topAnime) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_TV, 0, topAnime, StringStringProvider("Top rated anime"))),
+                        movieRow("Top rated movies", topMovies),
+                        tvRow("Top rated series", topSeries),
+                        tvRow("Top rated anime", topAnime),
                         Triple("Popular movies", suspend { seerrService.discoverMovies() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.DISCOVER_MOVIES)),
                         Triple("Popular series", suspend { seerrService.discoverTv() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.DISCOVER_TV)),
+                        tvRow("Popular anime", DiscoverFilter(genreIds = listOf(16), language = "ja")),
+                        movieRow("Action movies", g(28)),
+                        tvRow("Crime series", g(80)),
+                        movieRow("Thrillers", g(53)),
+                        tvRow("Drama series", g(18)),
+                        movieRow("Sci-fi movies", g(878)),
+                        tvRow("Sci-fi & fantasy series", g(10765)),
+                        movieRow("Comedy movies", g(35)),
+                        tvRow("Comedy series", g(35)),
+                        movieRow("Crime movies", g(80)),
+                        tvRow("Mystery series", g(9648)),
+                        movieRow("Mystery movies", g(9648)),
+                        tvRow("Action & adventure series", g(10759)),
+                        movieRow("Drama movies", g(18)),
+                        movieRow("Adventure movies", g(12)),
+                        movieRow("Anime movies", DiscoverFilter(genreIds = listOf(16), language = "ja")),
+                        movieRow("War & history", DiscoverFilter(genreIds = listOf(10752, 36))),
+                        movieRow("Family movies", g(10751)),
+                        tvRow("Korean series", DiscoverFilter(language = "ko")),
+                        movieRow("Documentaries", g(99)),
+                        tvRow("Documentary series", g(99)),
                     )
+                // Fetch in parallel, then de-duplicate in row order so the first row keeps a title
+                val fetched =
+                    kotlinx.coroutines.coroutineScope {
+                        sources
+                            .map { (title, fetch, _) ->
+                                async {
+                                    try {
+                                        fetch()
+                                    } catch (ex: Exception) {
+                                        Timber.w(ex, "Lab discover row failed: %s", title)
+                                        emptyList()
+                                    }
+                                }
+                            }.awaitAll()
+                    }
                 val rows =
-                    sources.mapNotNull { (title, fetch, more) ->
-                        try {
-                            val items = unique(fetch())
-                            if (items.isEmpty()) null else LabHomeRow(DiscoverRowData(StringStringProvider(title), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN), more)
-                        } catch (ex: Exception) {
-                            Timber.w(ex, "Lab discover row failed: %s", title)
-                            null
-                        }
+                    sources.zip(fetched).mapNotNull { (src, list) ->
+                        val items = unique(list)
+                        if (items.size < 4) null else LabHomeRow(DiscoverRowData(StringStringProvider(src.first), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN), src.third)
                     }
                 state.update { it.copy(discoverRows = rows) }
             }
@@ -191,6 +231,8 @@ class LabHomeDiscoverViewModel
         private fun passesRating(item: DiscoverItem): Boolean {
             // Known titles only: TMDB vote count is roughly a tenth of IMDb's, so 150 TMDB votes ~ 1,000+ IMDb votes.
             if ((item.voteCount ?: 0) < LAB_MIN_VOTES) return false
+            // Before 1990 hidden on home (search still finds them)
+            item.releaseDate?.let { if (it.year < com.github.damontecres.wholphin.data.filter.LAB_DEFAULT_FROM_YEAR) return false }
             if (!LabRatingFilter.enabled) return true
             val rating = item.voteAverage ?: return false
             return rating >= 6.0
