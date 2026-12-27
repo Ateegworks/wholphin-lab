@@ -31,7 +31,7 @@ fun LabRanked(
     card: @Composable (focusModifier: Modifier) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val stroke = with(LocalDensity.current) { 2.dp.toPx() }
+    val stroke = with(LocalDensity.current) { 3.5.dp.toPx() }
     val style =
         TextStyle(
             fontFamily = ReadexPro,
@@ -53,6 +53,8 @@ fun LabRanked(
                     color = LabColors.Focus.copy(alpha = .6f),
                     softWrap = false,
                 )
+                // Covers the font's inner outlines, leaving only the outside edge
+                Text("$rank", style = style, color = LabColors.Background, softWrap = false)
             }
         }
         card(Modifier.onFocusChanged { focused = it.hasFocus })

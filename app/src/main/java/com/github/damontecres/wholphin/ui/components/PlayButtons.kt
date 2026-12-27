@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.components
 
+import com.github.damontecres.wholphin.ui.lab.labButtonColors
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -324,10 +325,11 @@ fun ExpandablePlayButton(
         modifier =
             modifier.requiredSizeIn(
                 minWidth = MinButtonSize,
-                minHeight = MinButtonSize,
-                maxHeight = MinButtonSize,
+                minHeight = if (labeled) 38.dp else MinButtonSize,
+                maxHeight = if (labeled) 38.dp else MinButtonSize,
             ),
         contentPadding = buttonPadding(labeled),
+        colors = if (labeled) labButtonColors() else buttonColors(),
         contentHeight = if (labeled) 38.dp else MinButtonSize,
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (labeled) 1.05f else 1.1f),
         interactionSource = interactionSource,
@@ -373,10 +375,11 @@ fun ExpandableFaButton(
         modifier =
             modifier.requiredSizeIn(
                 minWidth = MinButtonSize,
-                minHeight = MinButtonSize,
-                maxHeight = MinButtonSize,
+                minHeight = if (labeled) 38.dp else MinButtonSize,
+                maxHeight = if (labeled) 38.dp else MinButtonSize,
             ),
         contentPadding = buttonPadding(labeled),
+        colors = if (labeled) labButtonColors() else buttonColors(),
         contentHeight = if (labeled) 38.dp else MinButtonSize,
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (labeled) 1.05f else 1.1f),
         interactionSource = interactionSource,
@@ -412,6 +415,8 @@ fun TrailerButton(
     trailerOnClick: (Trailer) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Nothing to play: leave the button out instead of a dead "No trailers"
+    if (trailers.isEmpty() && LocalButtonLabels.current) return
     var showDialog by remember { mutableStateOf(false) }
     ExpandableFaButton(
         title =

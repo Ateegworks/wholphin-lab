@@ -88,8 +88,8 @@ fun LabRail(
                     .background(
                         Brush.horizontalGradient(
                             0f to RAIL_SCRIM.copy(alpha = .97f),
-                            .3f to RAIL_SCRIM.copy(alpha = .97f),
-                            .6f to RAIL_SCRIM.copy(alpha = .75f),
+                            .42f to RAIL_SCRIM.copy(alpha = .97f),
+                            .65f to RAIL_SCRIM.copy(alpha = .75f),
                             1f to RAIL_SCRIM.copy(alpha = 0f),
                         ),
                     ),

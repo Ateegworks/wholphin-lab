@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 object LabIcons {
     val Search by lazy { line("search", circle(10.5f, 10.5f, 6.5f) + "M15.5 15.5 21 21") }
     val Home by lazy { line("home", "M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z") }
-    val Discover by lazy { line("discover", circle(12f, 12f, 9f) + "m15.5 8.5-2 5-5 2 2-5z") }
+    val Discover by lazy { line("discover", circle(12f, 12f, 9f) + "M15.5 8.5l-2 5-5 2 2-5z") }
     val MyList by lazy { line("my list", "M6 4h12v17l-6-4.5L6 21z") }
     val Library by lazy { line("library", "M4 5v15M9 5v15M13.5 5.5l5 14") }
     val Settings by lazy {

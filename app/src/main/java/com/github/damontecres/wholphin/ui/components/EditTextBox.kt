@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -301,10 +302,15 @@ fun EditTextBox(
                                 enabled = enabled,
                                 isError = !isInputValid.invoke(value),
                                 interactionSource = interactionSource,
-                                modifier = Modifier,
+                                modifier =
+                                    if (interactionSource.collectIsFocusedAsState().value) {
+                                        Modifier.border(3.dp, MaterialTheme.colorScheme.border, CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
                                 colors = colors,
                                 shape = CircleShape,
-                                focusedIndicatorLineThickness = 4.dp,
+                                focusedIndicatorLineThickness = 0.dp,
                                 unfocusedIndicatorLineThickness = 0.dp,
                             )
                         },

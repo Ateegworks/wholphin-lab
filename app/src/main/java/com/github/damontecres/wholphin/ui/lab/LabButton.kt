@@ -14,11 +14,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceColors
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ProvideTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.theme.AppTypography
+
+@Composable
+fun labButtonColors(active: Boolean = false): ClickableSurfaceColors =
+    ClickableSurfaceDefaults.colors(
+        containerColor = LabColors.Button,
+        contentColor = if (active) LabColors.AccentSoft else LabColors.Text,
+        focusedContainerColor = LabColors.Focus,
+        focusedContentColor = LabColors.OnFocus,
+        pressedContainerColor = LabColors.Focus,
+        pressedContentColor = LabColors.OnFocus,
+        disabledContainerColor = LabColors.Button.copy(alpha = .4f),
+        disabledContentColor = LabColors.TextMuted,
+    )
 
 /** Sahra pill button for hero and title pages: always shows its name, turns cream on focus. */
 @Composable
@@ -37,17 +51,7 @@ fun LabButton(
         enabled = enabled,
         interactionSource = interactionSource,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(19.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = LabColors.Button,
-                contentColor = if (active) LabColors.AccentSoft else LabColors.Text,
-                focusedContainerColor = LabColors.Focus,
-                focusedContentColor = LabColors.OnFocus,
-                pressedContainerColor = LabColors.Focus,
-                pressedContentColor = LabColors.OnFocus,
-                disabledContainerColor = LabColors.Button.copy(alpha = .4f),
-                disabledContentColor = LabColors.TextMuted,
-            ),
+        colors = labButtonColors(active),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         modifier = modifier.height(38.dp),
     ) {
