@@ -43,6 +43,11 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :app:testDefaultDebugUnitTest --tests '*LabScreenshots*' --stacktrace --max-workers=2 2>&1 | tee build.log
+      - name: Run the other unit tests
+        if: success()
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDefaultDebugUnitTest --max-workers=2 --continue 2>&1 | tee -a build.log
       - name: Push screenshots
         if: always()
         run: |
