@@ -648,16 +648,30 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.disabled,
             )
 
-        val DialogueBoost =
+        val VoiceLevel =
             AppSliderPreference<AppPreferences>(
-                title = R.string.lab_dialogue_boost,
-                defaultValue = com.github.damontecres.wholphin.util.LabSettings.DEFAULT_DIALOGUE_BOOST.toLong(),
+                title = R.string.lab_voice_level,
+                defaultValue = 0,
                 min = 0,
                 max = 10,
                 interval = 1,
-                getter = { com.github.damontecres.wholphin.util.LabSettings.dialogueBoostOf(it).toLong() },
+                getter = { it.labVoiceLevel.coerceIn(0, 10).toLong() },
                 setter = { prefs, value ->
-                    prefs.update { labDialogueBoost = value.toInt().coerceIn(0, 10) + 1 }
+                    prefs.update { labVoiceLevel = value.toInt().coerceIn(0, 10) }
+                },
+                summarizer = { value -> if (value == null || value == 0L) "Unchanged" else "Voices +${"%.1f".format(value * 0.6)} dB" },
+            )
+
+        val LoudLimit =
+            AppSliderPreference<AppPreferences>(
+                title = R.string.lab_loud_limit,
+                defaultValue = 0,
+                min = 0,
+                max = 10,
+                interval = 1,
+                getter = { it.labLoudLimit.coerceIn(0, 10).toLong() },
+                setter = { prefs, value ->
+                    prefs.update { labLoudLimit = value.toInt().coerceIn(0, 10) }
                 },
                 summarizer = { value -> if (value == null || value == 0L) "Off" else "Level $value of 10" },
             )
@@ -1225,7 +1239,7 @@ val basicPreferences =
         ),
         PreferenceGroup(
             title = R.string.lab_audio,
-            preferences = listOf(AppPreference.SmartDownmix, AppPreference.DialogueBoost),
+            preferences = listOf(AppPreference.VoiceLevel, AppPreference.LoudLimit, AppPreference.SmartDownmix),
         ),
         PreferenceGroup(
             title = R.string.ui_interface,

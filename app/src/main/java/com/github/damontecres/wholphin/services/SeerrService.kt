@@ -59,6 +59,12 @@ class SeerrService
                 .searchGet(query = query, page = page)
                 .results
                 .orEmpty()
+                // Lab: never show explicit titles, even in search
+                .filterNot {
+                    it.adult == true ||
+                        com.github.damontecres.wholphin.util.LabSafety
+                            .isBlockedText(it.title, it.name, it.originalTitle, it.originalName, it.overview)
+                }
 
         suspend fun discoverTv(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -66,7 +72,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
-                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+                .labVisible()
 
         suspend fun discoverMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -74,7 +80,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
-                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+                .labVisible()
 
         suspend fun trending(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -82,7 +88,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
-                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+                .labVisible()
 
         suspend fun upcomingMovies(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -90,7 +96,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
-                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+                .labVisible()
 
         suspend fun upcomingTv(page: Int = 1): List<DiscoverItem> =
             api.searchApi
@@ -98,7 +104,7 @@ class SeerrService
                 .results
                 ?.map { createDiscoverItem(it) }
                 .orEmpty()
-                .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+                .labVisible()
 
         /**
          * Get [DiscoverItem]s similar to the JF items such as movies, series, or people
@@ -137,7 +143,7 @@ class SeerrService
                             }
                         }
                     }.orEmpty()
-                    .filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+                    .labVisible()
             } else {
                 null
             }
@@ -156,6 +162,7 @@ class SeerrService
                     val cast = credits.cast?.map { createDiscoverItem(it) }.orEmpty()
                     val crew = credits.crew?.map { createDiscoverItem(it) }.orEmpty()
                     (cast + crew)
+                        .filterNot { com.github.damontecres.wholphin.util.LabSafety.isBlocked(it) }
                         .distinctBy { it.id }
                         .sortedByDescending { it.releaseDate }
                 }
@@ -382,6 +389,8 @@ class SeerrService
                 jellyfinItemId = movie.mediaInfo?.jellyfinId,
                 voteAverage = (movie.voteAverage as? Number)?.toDouble(),
                 voteCount = (movie.voteCount as? Number)?.toInt(),
+                adult = movie.adult == true,
+                originalTitle = movie.originalTitle,
             )
 
         suspend fun createDiscoverItem(movie: MovieDetails): DiscoverItem =
@@ -401,6 +410,8 @@ class SeerrService
                 jellyfinItemId = movie.mediaInfo?.jellyfinId,
                 voteAverage = (movie.voteAverage as? Number)?.toDouble(),
                 voteCount = (movie.voteCount as? Number)?.toInt(),
+                adult = movie.adult == true,
+                originalTitle = movie.originalTitle,
             )
 
         suspend fun createDiscoverItem(tv: TvResult): DiscoverItem =
@@ -420,6 +431,7 @@ class SeerrService
                 jellyfinItemId = tv.mediaInfo?.jellyfinId,
                 voteAverage = (tv.voteAverage as? Number)?.toDouble(),
                 voteCount = (tv.voteCount as? Number)?.toInt(),
+                originalTitle = tv.originalName,
             )
 
         suspend fun createDiscoverItem(tv: TvDetails): DiscoverItem =
@@ -439,6 +451,7 @@ class SeerrService
                 jellyfinItemId = tv.mediaInfo?.jellyfinId,
                 voteAverage = (tv.voteAverage as? Number)?.toDouble(),
                 voteCount = (tv.voteCount as? Number)?.toInt(),
+                originalTitle = tv.originalName,
             )
 
         suspend fun createDiscoverItem(search: SeerrSearchResult): DiscoverItem =
@@ -456,6 +469,8 @@ class SeerrService
                 backDropUrl = createImageUrl(ImageType.BACKDROP, search.backdropPath, search.mediaInfo),
                 logoUrl = createImageUrl(ImageType.LOGO, null, search.mediaInfo),
                 jellyfinItemId = search.mediaInfo?.jellyfinId,
+                adult = search.adult == true,
+                originalTitle = search.originalTitle ?: search.originalName,
             )
 
         suspend fun createDiscoverItem(credit: CreditCast): DiscoverItem =
@@ -518,3 +533,8 @@ val MediaInfo.jellyfinId: UUID?
 
 val MediaInfo.jellyfinIdAsString: String?
     get() = jellyfinMediaId4k ?: jellyfinMediaId
+
+/** Wholphin Lab: drops explicit, hidden and duplicate titles from a list of suggestions. */
+fun List<DiscoverItem>.labVisible(): List<DiscoverItem> =
+    filterNot { com.github.damontecres.wholphin.util.LabSafety.isBlocked(it) || com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }
+        .distinctBy { it.type to it.id }

@@ -210,6 +210,13 @@ class DiscoverMovieViewModel
                         )
                     Timber.v("postRequest=%s", postRequest)
                     seerrService.api.requestApi.requestPost(postRequest)
+                    // Lab: everything you request also goes to Watch later
+                    com.github.damontecres.wholphin.ui.lab.LabActions.addToWatchLater(
+                        context,
+                        request.movieId,
+                        com.github.damontecres.wholphin.data.model.SeerrItemType.MOVIE,
+                        state.value.movie.successValue?.title,
+                    )
                 } catch (ex: CancellationException) {
                     throw ex
                 } catch (ex: Exception) {

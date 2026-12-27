@@ -52,6 +52,12 @@ object LabRatingFilter : Interceptor {
                 .filter { it.isNotEmpty() }
 
         return when {
+            // Series (anime especially) often have no rating in Jellyfin: keep unrated
+            // series, drop only those rated under 6, in the response itself
+            last == "items" && types.isNotEmpty() && types.all { it in browseTypes } && "series" in types -> {
+                filterHiddenItems(filterRatedItems(chain.proceed(request)))
+            }
+
             last == "items" && types.isNotEmpty() && types.all { it in browseTypes } -> {
                 val newUrl =
                     url
@@ -85,6 +91,35 @@ object LabRatingFilter : Interceptor {
             last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> filterLatest(chain.proceed(request), ratingCheck = false)
             else -> chain.proceed(request)
         }
+    }
+
+    /** Drops movies/series rated under 6 (unrated movies too; unrated series are kept). */
+    private fun filterRatedItems(response: Response): Response {
+        if (!response.isSuccessful) return response
+        val contentType = response.body.contentType()
+        val text = response.body.string()
+        val filtered =
+            try {
+                val obj = json.parseToJsonElement(text) as? JsonObject
+                val items = obj?.get("Items") as? JsonArray
+                if (obj == null || items == null) {
+                    null
+                } else {
+                    val kept =
+                        items.filter { el ->
+                            val o = el as? JsonObject ?: return@filter true
+                            val type = o["Type"]?.jsonPrimitive?.contentOrNull?.lowercase()
+                            if (type !in browseTypes) return@filter true
+                            val rating = o["CommunityRating"]?.jsonPrimitive?.doubleOrNull
+                            if (rating == null) type == "series" else rating >= MIN_RATING
+                        }
+                    if (kept.size == items.size) null else JsonObject(obj + ("Items" to JsonArray(kept))).toString()
+                }
+            } catch (ex: Exception) {
+                Timber.w(ex, "LabRatingFilter: could not filter rated items")
+                null
+            }
+        return response.newBuilder().body((filtered ?: text).toResponseBody(contentType)).build()
     }
 
     /** Removes hidden titles from an /Items result ({"Items": [...]}). */
@@ -127,7 +162,7 @@ object LabRatingFilter : Interceptor {
                         val type = obj["Type"]?.jsonPrimitive?.contentOrNull?.lowercase()
                         if (type !in browseTypes) return@filter true
                         val rating = obj["CommunityRating"]?.jsonPrimitive?.doubleOrNull
-                        rating != null && rating >= MIN_RATING
+                        if (rating == null) type == "series" else rating >= MIN_RATING
                     }?.let { JsonArray(it).toString() }
             } catch (ex: Exception) {
                 Timber.w(ex, "LabRatingFilter: could not filter latest items")

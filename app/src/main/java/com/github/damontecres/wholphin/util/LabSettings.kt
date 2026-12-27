@@ -4,24 +4,29 @@ import com.github.damontecres.wholphin.preferences.AppPreferences
 
 /** Wholphin Lab settings that non-UI code (player, stream choice) reads. Kept in sync from preferences. */
 object LabSettings {
-    const val DEFAULT_DIALOGUE_BOOST = 4
-
     @Volatile
     var preferImax: Boolean = true
 
+    /** 5.1 -> stereo mix for stereo + subwoofer. */
     @Volatile
     var smartDownmix: Boolean = true
 
-    /** 0..10 */
+    /** Voice level 0..10: 0 = unchanged, 10 = +6 dB on dialogue. Changes apply live. */
     @Volatile
-    var dialogueBoost: Int = DEFAULT_DIALOGUE_BOOST
+    var voiceLevel: Int = 0
 
-    fun dialogueBoostOf(prefs: AppPreferences): Int = if (prefs.labDialogueBoost <= 0) DEFAULT_DIALOGUE_BOOST else (prefs.labDialogueBoost - 1).coerceIn(0, 10)
+    /** Loud-sound limit 0..10: 0 = off, 10 = strongest. Changes apply live. */
+    @Volatile
+    var loudLimit: Int = 0
+
+    /** Any processing that needs decoded audio (so Dolby is decoded in the app). */
+    val wantsProcessing: Boolean get() = voiceLevel > 0 || loudLimit > 0
 
     fun update(prefs: AppPreferences) {
         LabRatingFilter.enabled = !prefs.labShowLowRated
         preferImax = !prefs.labNoImaxPreference
         smartDownmix = !prefs.labNoSmartDownmix
-        dialogueBoost = dialogueBoostOf(prefs)
+        voiceLevel = prefs.labVoiceLevel.coerceIn(0, 10)
+        loudLimit = prefs.labLoudLimit.coerceIn(0, 10)
     }
 }

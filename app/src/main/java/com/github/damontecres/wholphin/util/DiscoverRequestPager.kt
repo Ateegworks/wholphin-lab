@@ -13,6 +13,7 @@ import com.github.damontecres.wholphin.ui.discover.discoverGenreTitle
 import com.github.damontecres.wholphin.ui.util.ResStringProvider
 import com.github.damontecres.wholphin.ui.util.StringProvider
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 /**
@@ -28,14 +29,41 @@ class DiscoverRequestPager<T>(
 ) : RequestPager<DiscoverItem>(scope, pageSize, cacheSize) {
     override suspend fun init(initialPosition: Int): DiscoverRequestPager<T> = super.init(initialPosition) as DiscoverRequestPager<T>
 
+    // Wholphin Lab: explicit, hidden and duplicate titles are removed, so Seerr pages are read
+    // in order into a buffer and handed out in fixed-size pages, keeping positions stable.
+    private val bufferLock = kotlinx.coroutines.sync.Mutex()
+    private val buffer = mutableListOf<DiscoverItem>()
+    private val seen = mutableSetOf<Pair<SeerrItemType, Int>>()
+    private var nextSeerrPage = 1
+    private var seerrTotal: Int? = null
+    private var exhausted = false
+
     override suspend fun fetchPage(
         pageNumber: Int,
         includeTotalCount: Boolean,
-    ): QueryResult<DiscoverItem> {
-        val result = requestHandler.execute(api, pageNumber + 1) // Seerr pages are 1-indexed
-        val transformed = result.items.map { transform.invoke(it) }
-        return QueryResult(transformed, result.totalCount)
-    }
+    ): QueryResult<DiscoverItem> =
+        bufferLock.withLock {
+            LabSafety.ensureKeywords(api.api.searchApi)
+            val need = (pageNumber + 1) * pageSize
+            while (buffer.size < need && !exhausted) {
+                val result = requestHandler.execute(api, nextSeerrPage) // Seerr pages are 1-indexed
+                if (seerrTotal == null) seerrTotal = result.totalCount
+                nextSeerrPage++
+                if (result.items.isEmpty() || nextSeerrPage > 500) exhausted = true
+                result.items
+                    .map { transform.invoke(it) }
+                    .filterNot { LabSafety.isBlocked(it) || LabHidden.isHidden(it) }
+                    .forEach { if (seen.add(it.type to it.id)) buffer.add(it) }
+                val total = seerrTotal ?: 0
+                if ((nextSeerrPage - 1) * pageSize >= total) exhausted = true
+            }
+            val from = (pageNumber * pageSize).coerceAtMost(buffer.size)
+            val to = need.coerceAtMost(buffer.size)
+            // Once everything is read the real count is known; until then use Seerr's estimate
+            val total = if (exhausted) buffer.size else (seerrTotal ?: buffer.size).coerceAtLeast(buffer.size)
+            if (exhausted && totalCount > buffer.size) totalCount = buffer.size
+            QueryResult(buffer.subList(from, to).toList(), total)
+        }
 }
 
 const val SEERR_PAGE_SIZE = 20

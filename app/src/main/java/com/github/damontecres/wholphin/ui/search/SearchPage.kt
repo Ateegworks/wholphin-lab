@@ -193,7 +193,9 @@ fun SearchPage(
     }
     val showTabs =
         seerrActive && state.discoverEnabled && query.isNotBlank() && showHeader && combinedMode
-    val isLibraryTab = selectedTab == 0
+    // Lab: search Discover first; your library is the second tab / lower rows
+    val discoverFirst = seerrActive && state.discoverEnabled
+    val isLibraryTab = if (discoverFirst && combinedMode) selectedTab == 1 else selectedTab == 0
 
     LaunchedEffect(seerrActive, query) {
         if (!seerrActive || query.isBlank()) {
@@ -216,6 +218,8 @@ fun SearchPage(
                 if (isLibraryTab) {
                     if (combinedMode) {
                         listOf(state.combinedResults)
+                    } else if (discoverFirst) {
+                        listOf(state.seerrResults) + state.includedSearchableTypes.map { state.results[it] }
                     } else {
                         state.includedSearchableTypes.map { state.results[it] }
                     }
@@ -232,8 +236,10 @@ fun SearchPage(
                         if (isLibraryTab) {
                             if (combinedMode) {
                                 COMBINED_ROW
+                            } else if (discoverFirst) {
+                                if (firstSuccess == 0) SEERR_ROW else RESULTS_START + firstSuccess - 1
                             } else {
-                                firstSuccess
+                                RESULTS_START + firstSuccess
                             }
                         } else {
                             SEERR_ROW
@@ -248,10 +254,10 @@ fun SearchPage(
     val tabs =
         remember(seerrActive, state.discoverEnabled) {
             buildList {
-                add(TabDetails(R.string.library))
                 if (seerrActive && state.discoverEnabled) {
                     add(TabDetails(R.string.discover))
                 }
+                add(TabDetails(R.string.library))
             }
         }
 
@@ -350,11 +356,8 @@ fun SearchPage(
                 tabs = tabs,
                 onClick = {
                     selectedTab = it
-                    val row =
-                        when (selectedTab) {
-                            0 -> COMBINED_ROW
-                            else -> SEERR_ROW
-                        }
+                    val libraryTab = if (discoverFirst) it == 1 else it == 0
+                    val row = if (libraryTab) COMBINED_ROW else SEERR_ROW
                     setPosition(RowColumn(row, 0))
                 },
                 modifier =
@@ -415,6 +418,23 @@ fun SearchPage(
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                         modifier = Modifier.focusGroup(),
                     ) {
+                        if (seerrActive && state.discoverEnabled) {
+                            item {
+                                SearchRowResult(
+                                    title = R.string.discover,
+                                    result = state.seerrResults,
+                                    rowIndex = SEERR_ROW,
+                                    position = position,
+                                    focusRequester = focusRequesters[SEERR_ROW],
+                                    onClickItem = onClickItem,
+                                    onLongClickItem = { _, _ -> },
+                                    onClickDiscover = onClickDiscover,
+                                    onClickPosition = { setPosition(it) },
+                                    cardContent = { _, _, _, _, _ -> },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                         itemsIndexed(state.includedSearchableTypes) { index, type ->
                             val rowIndex = RESULTS_START + index
                             val result = state.results.getOrDefault(type, SearchResult.Searching)
@@ -449,23 +469,6 @@ fun SearchPage(
                             )
                         }
 
-                        if (seerrActive && state.discoverEnabled) {
-                            item {
-                                SearchRowResult(
-                                    title = R.string.discover,
-                                    result = state.seerrResults,
-                                    rowIndex = SEERR_ROW,
-                                    position = position,
-                                    focusRequester = focusRequesters[SEERR_ROW],
-                                    onClickItem = onClickItem,
-                                    onLongClickItem = { _, _ -> },
-                                    onClickDiscover = onClickDiscover,
-                                    onClickPosition = { setPosition(it) },
-                                    cardContent = { _, _, _, _, _ -> },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
                     }
                 }
             }

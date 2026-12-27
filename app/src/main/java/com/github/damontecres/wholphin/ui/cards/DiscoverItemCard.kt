@@ -58,6 +58,17 @@ fun DiscoverItemCard(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     width: Dp = Cards.height2x3 * AspectRatios.TALL,
 ) {
+    if (com.github.damontecres.wholphin.ui.lab.LAB_CARDS && item?.type != com.github.damontecres.wholphin.data.model.SeerrItemType.PERSON) {
+        com.github.damontecres.wholphin.ui.lab.LabDiscoverCard(
+            item = item,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = modifier,
+            width = width,
+            interactionSource = interactionSource,
+        )
+        return
+    }
     val focused by interactionSource.collectIsFocusedAsState()
     var focusedAfterDelay by remember { mutableStateOf(false) }
 

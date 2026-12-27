@@ -62,6 +62,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.UUID
 import org.jellyfin.sdk.model.api.ImageType
 import timber.log.Timber
@@ -502,7 +503,22 @@ fun SeerrDiscoverPage(
         CompositionLocalProvider(
             LocalBringIntoViewSpec provides ScrollToTopBringIntoViewSpec(spaceAbovePx),
         ) {
+            // Lab: Back goes to the first row before the nav bar
+            val labListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val labScope = androidx.compose.runtime.rememberCoroutineScope()
+            com.github.damontecres.wholphin.ui.lab.LabBackToTopEffect {
+                if (labListState.firstVisibleItemIndex == 0 && labListState.firstVisibleItemScrollOffset == 0 && position.row <= 0) {
+                    false
+                } else {
+                    labScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                        labListState.scrollToItem(0)
+                        focusRequesters.getOrNull(0)?.tryRequestFocus()
+                    }
+                    true
+                }
+            }
             LazyColumn(
+                state = labListState,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp),
                 modifier =

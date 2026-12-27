@@ -321,12 +321,14 @@ class WholphinRenderersFactory(
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean,
     ): androidx.media3.exoplayer.audio.AudioSink? =
-        androidx.media3.exoplayer.audio.DefaultAudioSink
-            .Builder(context)
-            .setEnableFloatOutput(enableFloatOutput)
-            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-            .setAudioProcessors(arrayOf(LabDownmixProcessor()))
-            .build()
+        LabPassthroughGate(
+            androidx.media3.exoplayer.audio.DefaultAudioSink
+                .Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .setAudioProcessors(arrayOf(LabDownmixProcessor()))
+                .build(),
+        )
 
     @OptIn(ExperimentalApi::class)
     override fun buildVideoRenderers(

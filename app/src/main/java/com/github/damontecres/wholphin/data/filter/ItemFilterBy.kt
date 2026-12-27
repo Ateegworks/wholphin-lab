@@ -190,9 +190,9 @@ data object YearFilter : ItemFilterBy<List<Int>> {
 }
 
 data object DecadeFilter : ItemFilterBy<List<Int>> {
-    override val stringRes: Int = R.string.decade
+    override val stringRes: Int = R.string.lab_era
 
-    override val supportMultiple: Boolean = true
+    override val supportMultiple: Boolean = false
 
     override fun get(filter: GetItemsFilter): List<Int>? = filter.decades
 

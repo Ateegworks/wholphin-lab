@@ -22,6 +22,12 @@ import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.LabRatingFilter
+import com.github.damontecres.wholphin.util.LabSafety
+import com.github.damontecres.wholphin.services.labVisible
+import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.data.filter.DiscoverFilter
+import com.github.damontecres.wholphin.data.filter.DiscoverSort
+import com.github.damontecres.wholphin.data.filter.DiscoverSortAndDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -29,17 +35,26 @@ import kotlinx.coroutines.flow.update
 import timber.log.Timber
 import javax.inject.Inject
 
+/** A home row from Seerr plus where "View more" goes (null = no View more). */
+data class LabHomeRow(
+    val row: DiscoverRowData,
+    val more: Destination? = null,
+)
+
 data class LabHomeDiscoverState(
-    val watchLater: DiscoverRowData? = null,
-    val discoverRows: List<DiscoverRowData> = emptyList(),
+    val watchLater: LabHomeRow? = null,
+    val forYou: LabHomeRow? = null,
+    val discoverRows: List<LabHomeRow> = emptyList(),
 ) {
-    val rows: List<DiscoverRowData> get() = listOfNotNull(watchLater) + discoverRows
+    val rows: List<LabHomeRow> get() = listOfNotNull(watchLater, forYou) + discoverRows
 }
 
 /**
- * Wholphin Lab: discovery rows on the home page (from Seerr): trending,
- * popular movies and popular series, after the library rows. Titles rated
- * under 6 are dropped, like the rest of the browse rows.
+ * Wholphin Lab: rows on the home page from Seerr, after the library rows:
+ * Watch later, "For you" (recommendations from what is in your library),
+ * Trending, Top rated movies/series/anime, Popular movies/series.
+ * Known titles only, rated 6+ (when that setting is on), no explicit titles,
+ * and a title appears in only one of these rows.
  */
 @HiltViewModel
 class LabHomeDiscoverViewModel
@@ -47,6 +62,8 @@ class LabHomeDiscoverViewModel
     constructor(
         private val seerrService: SeerrService,
         private val watchLaterService: LabWatchLaterService,
+        private val api: org.jellyfin.sdk.api.client.ApiClient,
+        private val serverRepository: com.github.damontecres.wholphin.data.ServerRepository,
         val navigationManager: NavigationManager,
     ) : ViewModel() {
         val state = MutableStateFlow(LabHomeDiscoverState())
@@ -61,13 +78,14 @@ class LabHomeDiscoverViewModel
                     Timber.w(ex, "Lab discover: Seerr not available")
                     return@launchIO
                 }
+                LabSafety.ensureKeywords(seerrService.api.searchApi)
                 viewModelScope.launchIO {
                     // Watch later row: reload whenever the list changes
                     watchLaterService.version.collect {
                         val row =
                             try {
-                                watchLaterService.items().takeIf { it.isNotEmpty() }?.let { items ->
-                                    DiscoverRowData(StringStringProvider("Watch later"), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN)
+                                watchLaterService.items().labVisibleIgnoringHidden().takeIf { it.isNotEmpty() }?.let { items ->
+                                    LabHomeRow(DiscoverRowData(StringStringProvider("Watch later"), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN))
                                 }
                             } catch (ex: Exception) {
                                 Timber.w(ex, "Lab watch later row failed")
@@ -76,17 +94,39 @@ class LabHomeDiscoverViewModel
                         state.update { it.copy(watchLater = row) }
                     }
                 }
+                val seen = mutableSetOf<Pair<SeerrItemType, Int>>()
+
+                fun unique(items: List<DiscoverItem>): List<DiscoverItem> = items.labVisible().filter(::passesRating).filter { seen.add(it.type to it.id) }
+
+                // "For you": recommendations from the titles most recently added to the library
+                val forYou =
+                    try {
+                        unique(recommendationsFromLibrary())
+                            .takeIf { it.size >= 4 }
+                            ?.let { LabHomeRow(DiscoverRowData(StringStringProvider("For you"), DataLoadingState.Success(it), DiscoverRequestType.UNKNOWN)) }
+                    } catch (ex: Exception) {
+                        Timber.w(ex, "Lab for-you row failed")
+                        null
+                    }
+                state.update { it.copy(forYou = forYou) }
+
+                val topMovies = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 2000)
+                val topSeries = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 500)
+                val topAnime = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 300, genreIds = listOf(16), language = "ja")
                 val sources =
                     listOf(
-                        Triple("Trending this week", DiscoverRequestType.TRENDING, suspend { seerrService.trending() }),
-                        Triple("Popular movies", DiscoverRequestType.DISCOVER_MOVIES, suspend { seerrService.discoverMovies() }),
-                        Triple("Popular series", DiscoverRequestType.DISCOVER_TV, suspend { seerrService.discoverTv() }),
+                        Triple("Trending this week", suspend { seerrService.trending() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.TRENDING)),
+                        Triple("Top rated movies", suspend { movies(topMovies) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_MOVIES, 0, topMovies, StringStringProvider("Top rated movies"))),
+                        Triple("Top rated series", suspend { tv(topSeries) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_TV, 0, topSeries, StringStringProvider("Top rated series"))),
+                        Triple("Top rated anime", suspend { tv(topAnime) }, Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_TV, 0, topAnime, StringStringProvider("Top rated anime"))),
+                        Triple("Popular movies", suspend { seerrService.discoverMovies() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.DISCOVER_MOVIES)),
+                        Triple("Popular series", suspend { seerrService.discoverTv() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.DISCOVER_TV)),
                     )
                 val rows =
-                    sources.mapNotNull { (title, type, fetch) ->
+                    sources.mapNotNull { (title, fetch, more) ->
                         try {
-                            val items = fetch().filter(::passesRating)
-                            if (items.isEmpty()) null else DiscoverRowData(StringStringProvider(title), DataLoadingState.Success(items), type)
+                            val items = unique(fetch())
+                            if (items.isEmpty()) null else LabHomeRow(DiscoverRowData(StringStringProvider(title), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN), more)
                         } catch (ex: Exception) {
                             Timber.w(ex, "Lab discover row failed: %s", title)
                             null
@@ -94,6 +134,57 @@ class LabHomeDiscoverViewModel
                     }
                 state.update { it.copy(discoverRows = rows) }
             }
+        }
+
+        private suspend fun movies(filter: DiscoverFilter): List<DiscoverItem> =
+            filter.discoverMovies(seerrService.api.searchApi, 1).results.orEmpty().map { seerrService.createDiscoverItem(it) }
+
+        private suspend fun tv(filter: DiscoverFilter): List<DiscoverItem> =
+            filter.discoverTv(seerrService.api.searchApi, 1).results.orEmpty().map { seerrService.createDiscoverItem(it) }
+
+        /**
+         * TMDB recommendations for up to 8 movies/series most recently added to
+         * the library, ranked by how many of them recommend the same title.
+         * Titles already in the library are left out.
+         */
+        private suspend fun recommendationsFromLibrary(): List<DiscoverItem> {
+            val userId = serverRepository.currentUser?.id ?: return emptyList()
+            val recent =
+                api.itemsApi
+                    .getItems(
+                        org.jellyfin.sdk.model.api.request.GetItemsRequest(
+                            userId = userId,
+                            recursive = true,
+                            includeItemTypes = listOf(org.jellyfin.sdk.model.api.BaseItemKind.MOVIE, org.jellyfin.sdk.model.api.BaseItemKind.SERIES),
+                            sortBy = listOf(org.jellyfin.sdk.model.api.ItemSortBy.DATE_CREATED),
+                            sortOrder = listOf(org.jellyfin.sdk.model.api.SortOrder.DESCENDING),
+                            fields = listOf(org.jellyfin.sdk.model.api.ItemFields.PROVIDER_IDS),
+                            limit = 8,
+                            enableTotalRecordCount = false,
+                        ),
+                    ).content.items
+            val score = linkedMapOf<Pair<SeerrItemType, Int>, Pair<DiscoverItem, Int>>()
+            recent.forEach { dto ->
+                val tmdb = dto.providerIds?.entries?.firstOrNull { it.key.equals("Tmdb", true) }?.value?.toIntOrNull() ?: return@forEach
+                val recs =
+                    try {
+                        if (dto.type == org.jellyfin.sdk.model.api.BaseItemKind.SERIES) {
+                            seerrService.api.tvApi.tvTvIdRecommendationsGet(tvId = tmdb).results.orEmpty().map { seerrService.createDiscoverItem(it) }
+                        } else {
+                            seerrService.api.moviesApi.movieMovieIdRecommendationsGet(movieId = tmdb).results.orEmpty().map { seerrService.createDiscoverItem(it) }
+                        }
+                    } catch (ex: Exception) {
+                        Timber.v(ex, "Lab for-you: recommendations failed for %s", tmdb)
+                        emptyList()
+                    }
+                recs.take(10).forEachIndexed { i, rec ->
+                    if (rec.availability == com.github.damontecres.wholphin.data.model.SeerrAvailability.AVAILABLE) return@forEachIndexed
+                    val key = rec.type to rec.id
+                    val prev = score[key]
+                    score[key] = rec to ((prev?.second ?: 0) + (10 - i))
+                }
+            }
+            return score.values.sortedByDescending { it.second }.map { it.first }.take(25)
         }
 
         private fun passesRating(item: DiscoverItem): Boolean {
@@ -106,14 +197,18 @@ class LabHomeDiscoverViewModel
 
         fun open(item: DiscoverItem) = navigationManager.navigateTo(item.destination)
 
-        fun more(type: DiscoverRequestType) = navigationManager.navigateTo(Destination.DiscoverMoreResult(type = type))
+        fun more(destination: Destination) = navigationManager.navigateTo(destination)
     }
+
+/** Explicit titles out, hidden ones kept (Watch later shows what you saved). */
+private fun List<DiscoverItem>.labVisibleIgnoringHidden(): List<DiscoverItem> = filterNot { LabSafety.isBlocked(it) }
 
 fun LazyListScope.labDiscoverRows(
     state: LabHomeDiscoverState,
     viewModel: LabHomeDiscoverViewModel,
 ) {
-    state.rows.forEachIndexed { index, row ->
+    state.rows.forEachIndexed { index, homeRow ->
+        val row = homeRow.row
         item(key = "lab_discover_$index") {
             val focusRequester = remember { FocusRequester() }
             val hiddenKeys by com.github.damontecres.wholphin.util.LabHidden.keys.collectAsState()
@@ -128,8 +223,8 @@ fun LazyListScope.labDiscoverRows(
                 onLongClickItem = { _, _ -> },
                 onCardFocus = {},
                 focusRequester = focusRequester,
-                enableViewMore = row.type != DiscoverRequestType.UNKNOWN,
-                onClickViewMore = { viewModel.more(row.type) },
+                enableViewMore = homeRow.more != null,
+                onClickViewMore = { homeRow.more?.let(viewModel::more) },
                 modifier =
                     Modifier
                         .fillMaxWidth()

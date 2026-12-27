@@ -361,9 +361,10 @@ fun NavDrawer(
                 focusNavWhenShown = false
             }
         }
-        // Back on the home page moves focus up to the top bar; a second back leaves the app
-        BackHandler(enabled = destination is Destination.Home && !navHasFocus) {
-            showNav()
+        // Back on Home/Browse: first to the top of the page, then to the top bar;
+        // on Home a further back leaves the app
+        BackHandler(enabled = (destination is Destination.Home || destination is Destination.Discover) && !navHasFocus) {
+            if (!com.github.damontecres.wholphin.ui.lab.LabBackToTop.handle()) showNav()
         }
         val labItems =
             buildList {

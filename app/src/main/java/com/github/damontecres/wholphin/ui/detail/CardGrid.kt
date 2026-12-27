@@ -212,6 +212,16 @@ fun <T : CardGridItem> CardGrid(
             }
         }
 
+    // Lab: Back on Browse grids goes to the first item before the nav bar
+    com.github.damontecres.wholphin.ui.lab.LabBackToTopEffect {
+        if (currentFocusedIndex > 0 || gridState.firstVisibleItemIndex > 0) {
+            jumpToTop.invoke()
+            true
+        } else {
+            false
+        }
+    }
+
     val jumpToLetter: (Char) -> Unit =
         remember {
             { letter: Char ->
