@@ -3,6 +3,7 @@
 package com.github.damontecres.wholphin.ui.nav
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,6 +40,9 @@ import com.github.damontecres.wholphin.ui.CrossFadeFactory
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
+/** Size of the artwork, from the top right corner of the screen (the prototype's 840x472 of 960x540) */
+private const val IMAGE_FRACTION = .875f
+
 /**
  * Shows the current backdrop images provided by [com.github.damontecres.wholphin.services.BackdropService]
  */
@@ -53,8 +57,11 @@ fun Backdrop(
     crossfadeDuration: Duration = 800.milliseconds,
 ) {
     val backdrop by viewModel.backdropService.backdropFlow.collectAsStateWithLifecycle()
+    val targetAlpha by viewModel.backdropService.imageAlpha.collectAsStateWithLifecycle()
+    val imageAlpha by animateFloatAsState(targetAlpha, tween(400), label = "backdrop_image")
     Backdrop(
         backdrop = backdrop,
+        imageAlpha = { imageAlpha },
         drawerIsOpen = drawerIsOpen,
         backdropStyle = backdropStyle,
         modifier = modifier,
@@ -76,6 +83,7 @@ fun Backdrop(
     enableTopScrim: Boolean = true,
     useExistingImageAsPlaceholder: Boolean = false,
     crossfadeDuration: Duration = 800.milliseconds,
+    imageAlpha: () -> Float = { 1f },
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val baseBackgroundColor = MaterialTheme.colorScheme.background
@@ -166,9 +174,12 @@ fun Backdrop(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .fillMaxHeight(.7f)
-                        .fillMaxWidth(.7f)
-                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .fillMaxHeight(IMAGE_FRACTION)
+                        .fillMaxWidth(IMAGE_FRACTION)
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            alpha = imageAlpha()
+                        }
                         .drawWithContent {
                             val start = if (isRtl) size.width else 0f
                             drawContent()
@@ -205,7 +216,7 @@ fun Backdrop(
                                 brush =
                                     Brush.verticalGradient(
                                         colors = listOf(Color.Black, Color.Transparent),
-                                        startY = 0f,
+                                        startY = size.height * .35f,
                                         endY = size.height,
                                     ),
                                 blendMode = BlendMode.DstIn,

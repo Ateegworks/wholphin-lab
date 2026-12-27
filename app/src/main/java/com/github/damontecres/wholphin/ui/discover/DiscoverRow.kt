@@ -21,9 +21,13 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.ui.lab.LabDimens
+import com.github.damontecres.wholphin.ui.lab.LabEdgeScroll
+import com.github.damontecres.wholphin.ui.lab.LabRanked
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.ui.cards.DiscoverItemCard
@@ -45,6 +49,7 @@ fun DiscoverRow(
     modifier: Modifier = Modifier,
     enableViewMore: Boolean = false,
     onClickViewMore: () -> Unit = {},
+    ranked: Boolean = false,
 ) {
     when (val state = row.items) {
         is DataLoadingState.Error -> {
@@ -80,6 +85,7 @@ fun DiscoverRow(
                 onCardFocus = onCardFocus,
                 enableViewMore = enableViewMore,
                 onClickViewMore = onClickViewMore,
+                ranked = ranked,
                 modifier = modifier.focusRequester(focusRequester),
             )
         }
@@ -95,8 +101,9 @@ fun DiscoverItemRow(
     onCardFocus: (Int) -> Unit,
     enableViewMore: Boolean,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 16.dp,
+    horizontalPadding: Dp = LabDimens.cardGap,
     onClickViewMore: () -> Unit = {},
+    ranked: Boolean = false,
 ) {
     val state = rememberLazyListState()
     val firstFocus = remember { FocusRequester() }
@@ -113,7 +120,7 @@ fun DiscoverItemRow(
     val currentOnCardFocus by rememberUpdatedState(onCardFocus)
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier =
             modifier.focusProperties {
                 onEnter = {
@@ -123,75 +130,86 @@ fun DiscoverItemRow(
     ) {
         ItemRowTitle(title)
 
-        LazyRow(
-            state = state,
-            horizontalArrangement = Arrangement.spacedBy(horizontalPadding),
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 8.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .focusGroup()
-                    .focusRestorer(firstFocus)
-                    .focusRequester(focusRequester),
-        ) {
-            itemsIndexed(items) { index, item ->
-                val cardModifier =
-                    remember(index, position) {
-                        if (index == position) {
-                            Modifier.focusRequester(firstFocus)
-                        } else {
-                            Modifier
-                        }.onFocusChanged {
-                            if (it.isFocused) {
-                                currentOnCardFocus.invoke(index)
+        LabEdgeScroll {
+            LazyRow(
+                state = state,
+                horizontalArrangement = Arrangement.spacedBy(horizontalPadding),
+                contentPadding = PaddingValues(start = 8.dp, end = 24.dp, top = 5.dp, bottom = 5.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .focusGroup()
+                        .focusRestorer(firstFocus)
+                        .focusRequester(focusRequester),
+            ) {
+                itemsIndexed(items) { index, item ->
+                    val cardModifier =
+                        remember(index, position) {
+                            if (index == position) {
+                                Modifier.focusRequester(firstFocus)
+                            } else {
+                                Modifier
+                            }.onFocusChanged {
+                                if (it.hasFocus) {
+                                    currentOnCardFocus.invoke(index)
+                                }
                             }
                         }
-                    }
 
-                val onClick =
-                    remember(index, item) {
-                        {
-                            position = index
-                            if (item != null) currentOnClickItem(index, item)
+                    val onClick =
+                        remember(index, item) {
+                            {
+                                position = index
+                                if (item != null) currentOnClickItem(index, item)
+                            }
                         }
-                    }
 
-                val onLongClick =
-                    remember(index, item) {
-                        {
-                            position = index
-                            if (item != null) currentOnLongClickItem(index, item)
+                    val onLongClick =
+                        remember(index, item) {
+                            {
+                                position = index
+                                if (item != null) currentOnLongClickItem(index, item)
+                            }
                         }
-                    }
 
-                DiscoverItemCard(
-                    item = item,
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                    showOverlay = true,
-                    modifier = cardModifier,
-                )
-            }
-            if (enableViewMore) {
-                item {
-                    ViewMoreCard(
-                        onClick =
-                            remember {
-                                {
-                                    position = items.size
-                                    onClickViewMore.invoke()
-                                }
-                            },
-                        onLongClick = {},
-                        modifier =
-                            Modifier
-                                .ifElse(items.size == position, Modifier.focusRequester(firstFocus))
-                                .onFocusChanged {
-                                    if (it.isFocused) {
-                                        currentOnCardFocus.invoke(items.size)
+                    val card: @Composable (Modifier) -> Unit = { itemModifier ->
+                        DiscoverItemCard(
+                            item = item,
+                            onClick = onClick,
+                            onLongClick = onLongClick,
+                            showOverlay = true,
+                            width = LabDimens.posterWidth,
+                            modifier = itemModifier,
+                        )
+                    }
+                    if (ranked) {
+                        LabRanked(rank = index + 1) { focusModifier -> card(cardModifier.then(focusModifier)) }
+                    } else {
+                        card(cardModifier)
+                    }
+                }
+                if (enableViewMore) {
+                    item {
+                        ViewMoreCard(
+                            onClick =
+                                remember {
+                                    {
+                                        position = items.size
+                                        onClickViewMore.invoke()
                                     }
                                 },
-                    )
+                            onLongClick = {},
+                            size = DpSize(LabDimens.posterWidth, LabDimens.posterHeight),
+                            modifier =
+                                Modifier
+                                    .ifElse(items.size == position, Modifier.focusRequester(firstFocus))
+                                    .onFocusChanged {
+                                        if (it.isFocused) {
+                                            currentOnCardFocus.invoke(items.size)
+                                        }
+                                    },
+                        )
+                    }
                 }
             }
         }

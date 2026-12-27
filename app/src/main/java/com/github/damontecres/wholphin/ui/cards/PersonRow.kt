@@ -26,6 +26,7 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.ui.ifElse
+import com.github.damontecres.wholphin.ui.lab.LabEdgeScroll
 import com.github.damontecres.wholphin.ui.rememberInt
 
 @Composable
@@ -42,38 +43,35 @@ fun PersonRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
     ) {
-        Text(
-            text = stringResource(title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 8.dp),
-        )
-        LazyRow(
-            state = rememberLazyListState(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(8.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .focusRestorer(firstFocus),
-        ) {
-            itemsIndexed(people) { index, person ->
-                PersonCard(
-                    person = person,
-                    onClick = {
-                        position = index
-                        onClick.invoke(person)
-                    },
-                    onLongClick = {
-                        position = index
-                        onLongClick?.invoke(index, person)
-                    },
-                    modifier =
-                        Modifier
-                            .width(personRowCardWidth)
-                            .ifElse(index == position, Modifier.focusRequester(firstFocus))
-                            .animateItem(),
-                )
+        ItemRowTitle(stringResource(title))
+        LabEdgeScroll {
+            LazyRow(
+                state = rememberLazyListState(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .focusRestorer(firstFocus),
+            ) {
+                itemsIndexed(people) { index, person ->
+                    PersonCard(
+                        person = person,
+                        onClick = {
+                            position = index
+                            onClick.invoke(person)
+                        },
+                        onLongClick = {
+                            position = index
+                            onLongClick?.invoke(index, person)
+                        },
+                        modifier =
+                            Modifier
+                                .width(personRowCardWidth)
+                                .ifElse(index == position, Modifier.focusRequester(firstFocus))
+                                .animateItem(),
+                    )
+                }
             }
         }
     }
@@ -92,38 +90,35 @@ fun DiscoverPersonRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
     ) {
-        Text(
-            text = stringResource(title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        LazyRow(
-            state = rememberLazyListState(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(8.dp),
-            modifier =
-                Modifier
-                    .padding(start = 16.dp)
-                    .fillMaxWidth()
-                    .focusRestorer(firstFocus),
-        ) {
-            itemsIndexed(people) { index, person ->
-                PersonCard(
-                    name = person.title,
-                    role = person.subtitle,
-                    imageUrl = person.posterUrl,
-                    favorite = false,
-                    onClick = { onClick.invoke(person) },
-                    onLongClick = { onLongClick?.invoke(index, person) },
-                    modifier =
-                        Modifier
-                            .width(personRowCardWidth)
-                            .ifElse(index == 0, Modifier.focusRequester(firstFocus))
-                            .animateItem(),
-                )
+        ItemRowTitle(stringResource(title))
+        LabEdgeScroll {
+            LazyRow(
+                state = rememberLazyListState(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .focusRestorer(firstFocus),
+            ) {
+                itemsIndexed(people) { index, person ->
+                    PersonCard(
+                        name = person.title,
+                        role = person.subtitle,
+                        imageUrl = person.posterUrl,
+                        favorite = false,
+                        onClick = { onClick.invoke(person) },
+                        onLongClick = { onLongClick?.invoke(index, person) },
+                        modifier =
+                            Modifier
+                                .width(personRowCardWidth)
+                                .ifElse(index == 0, Modifier.focusRequester(firstFocus))
+                                .animateItem(),
+                    )
+                }
             }
         }
     }
 }
 
-val personRowCardWidth = 108.dp
+val personRowCardWidth = 92.dp

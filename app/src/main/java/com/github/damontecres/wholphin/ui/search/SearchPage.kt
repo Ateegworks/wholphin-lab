@@ -1,5 +1,9 @@
 package com.github.damontecres.wholphin.ui.search
 
+import androidx.compose.foundation.layout.width
+import com.github.damontecres.wholphin.ui.lab.LabChip
+import com.github.damontecres.wholphin.ui.lab.LabChipRow
+import com.github.damontecres.wholphin.ui.lab.LabColors
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -62,7 +66,6 @@ import com.github.damontecres.wholphin.ui.cards.ItemRow
 import com.github.damontecres.wholphin.ui.cards.ItemRowTitle
 import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
 import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
-import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.components.TabRow
 import com.github.damontecres.wholphin.ui.components.VoiceSearchButton
 import com.github.damontecres.wholphin.ui.components.rememberContextMenu
@@ -255,9 +258,9 @@ fun SearchPage(
         remember(seerrActive, state.discoverEnabled) {
             buildList {
                 if (seerrActive && state.discoverEnabled) {
-                    add(TabDetails(R.string.discover))
+                    add(R.string.discover)
                 }
-                add(TabDetails(R.string.library))
+                add(R.string.library)
             }
         }
 
@@ -266,24 +269,18 @@ fun SearchPage(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.CenterStart,
             modifier = Modifier.fillMaxWidth(),
         ) {
             var isSearchActive by remember { mutableStateOf(false) }
             var isTextFieldFocused by remember { mutableStateOf(false) }
             val textFieldFocusRequester = remember { FocusRequester() }
 
-            BackHandler(isTextFieldFocused) {
-                when {
-                    isSearchActive -> {
-                        isSearchActive = false
-                        keyboardController?.hide()
-                    }
-
-                    else -> {
-                        focusManager.moveFocus(FocusDirection.Next)
-                    }
-                }
+            // While typing, Back only closes the TV's keyboard. After that it leaves
+            // the page like everywhere else: to the start, then to the navigation.
+            BackHandler(isTextFieldFocused && isSearchActive) {
+                isSearchActive = false
+                keyboardController?.hide()
             }
 
             Row(
@@ -291,7 +288,7 @@ fun SearchPage(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                        .padding(start = 8.dp, end = 16.dp, top = 24.dp)
                         .focusGroup()
                         .focusRestorer(textFieldFocusRequester)
                         .focusRequester(focusRequesters[SEARCH_ROW]),
@@ -319,8 +316,17 @@ fun SearchPage(
                     },
                     onSearchClick = { triggerImmediateSearch(query) },
                     readOnly = !isSearchActive,
+                    height = 46.dp,
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.lab_search_hint),
+                            color = LabColors.TextMuted,
+                            maxLines = 1,
+                        )
+                    },
                     modifier =
                         Modifier
+                            .width(460.dp)
                             .focusRequester(textFieldFocusRequester)
                             .onFocusChanged { state ->
                                 isTextFieldFocused = state.isFocused
@@ -351,23 +357,27 @@ fun SearchPage(
             enter = expandVertically(),
             exit = shrinkVertically(),
         ) {
-            TabRow(
-                selectedTabIndex = selectedTab,
-                tabs = tabs,
-                onClick = {
-                    selectedTab = it
-                    val libraryTab = if (discoverFirst) it == 1 else it == 0
-                    val row = if (libraryTab) COMBINED_ROW else SEERR_ROW
-                    setPosition(RowColumn(row, 0))
-                },
+            LabChipRow(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp)
+                        .padding(start = 8.dp, end = 16.dp)
                         .onFocusChanged {
                             if (it.hasFocus) setPosition(RowColumn(TAB_ROW, 0))
                         },
-            )
+            ) {
+                itemsIndexed(tabs) { index, tab ->
+                    LabChip(
+                        text = stringResource(tab),
+                        active = index == selectedTab,
+                        onClick = {
+                            selectedTab = index
+                            val libraryTab = if (discoverFirst) index == 1 else index == 0
+                            setPosition(RowColumn(if (libraryTab) COMBINED_ROW else SEERR_ROW, 0))
+                        },
+                    )
+                }
+            }
         }
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -410,8 +420,8 @@ fun SearchPage(
                     LazyColumn(
                         contentPadding =
                             PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
+                                start = 0.dp,
+                                end = 0.dp,
                                 top = 8.dp,
                                 bottom = 44.dp,
                             ),

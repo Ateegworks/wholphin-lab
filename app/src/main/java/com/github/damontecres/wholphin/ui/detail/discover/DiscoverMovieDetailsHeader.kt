@@ -1,5 +1,8 @@
 package com.github.damontecres.wholphin.ui.detail.discover
 
+import com.github.damontecres.wholphin.ui.lab.LabHeroTitle
+import com.github.damontecres.wholphin.ui.lab.LabFacts
+import com.github.damontecres.wholphin.ui.lab.formatLabRating
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,10 +66,9 @@ fun DiscoverMovieDetailsHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier,
     ) {
-        TitleOrLogo(
-            title = movie.title,
-            logoImageUrl = logoImageUrl,
-            showLogo = showLogo,
+        LabHeroTitle(
+            title = movie.title ?: "",
+            logoUrl = logoImageUrl.takeIf { showLogo },
             modifier =
                 Modifier
                     .fillMaxWidth(.75f)
@@ -81,7 +83,7 @@ fun DiscoverMovieDetailsHeader(
             val details =
                 remember(movie, rating, resources) {
                     buildList {
-                        movie.releaseDate?.let(::add)
+                        movie.releaseDate?.take(4)?.takeIf { it.isNotBlank() }?.let(::add)
                         movie.runtime
                             ?.toDouble()
                             ?.minutes
@@ -104,19 +106,16 @@ fun DiscoverMovieDetailsHeader(
                             ?.certification
                             ?.takeIf { it.isNotNullOrBlank() }
                             ?.let(::add)
-                    }.let {
-                        listToDotString(
-                            it,
-                            rating?.audienceRating,
-                            rating?.criticRating?.toFloat(),
-                        )
-                    }
+                        movie.genres?.mapNotNull { it.name }?.take(3)?.joinToString(", ")?.takeIf { it.isNotBlank() }?.let(::add)
+                    }.joinToString("   ")
                 }
 
-            QuickDetailsText(details, Modifier.padding(start = HeaderUtils.startPadding))
-            movie.genres?.mapNotNull { it.name }?.letNotEmpty {
-                GenreText(it, Modifier.padding(start = HeaderUtils.startPadding))
-            }
+            LabFacts(
+                rating = formatLabRating(rating?.audienceRating?.toDouble() ?: movie.voteAverage?.toDouble()),
+                critic = rating?.criticRating,
+                meta = details,
+                modifier = Modifier.padding(start = HeaderUtils.startPadding, top = 6.dp, bottom = 4.dp),
+            )
 
             val tagline = remember { movie.tagline?.takeIf { it.isNotNullOrBlank() } }
             tagline?.let {

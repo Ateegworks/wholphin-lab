@@ -1,5 +1,12 @@
 package com.github.damontecres.wholphin.ui.components
 
+import com.github.damontecres.wholphin.ui.lab.LabColors
+import androidx.tv.material3.ListItemDefaults
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import android.content.res.Resources
 import android.view.KeyEvent
 import androidx.annotation.StringRes
@@ -229,10 +236,15 @@ fun DialogPopup(
         }
         Dialog(
             onDismissRequest = onDismissRequest,
-            properties = properties,
+            properties =
+                DialogProperties(
+                    dismissOnBackPress = properties.dismissOnBackPress,
+                    dismissOnClickOutside = properties.dismissOnClickOutside,
+                    usePlatformDefaultWidth = false,
+                ),
         ) {
-            val elevatedContainerColor =
-                MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
+          // Sahra: every menu slides in on the right, in the same place
+          Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxSize()) {
             DialogPopupContent(
                 title = title,
                 dialogItems = dialogItems,
@@ -254,13 +266,12 @@ fun DialogPopup(
                                 waiting = false
                             }
                             false
-                        }.shadow(elevation = elevation, shape = RoundedCornerShape(28.0.dp))
-                        .graphicsLayer {
-                            this.clip = true
-                            this.shape = RoundedCornerShape(28.0.dp)
-                        }.drawBehind { drawRect(color = elevatedContainerColor) }
-                        .padding(PaddingValues(24.dp)),
+                        }.width(310.dp)
+                        .fillMaxHeight()
+                        .background(LabColors.Surface2)
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
             )
+          }
         }
     }
 }
@@ -280,8 +291,11 @@ fun DialogPopupContent(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+            color = LabColors.Text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 6.dp),
         )
         val scope = rememberCoroutineScope()
         val listState = rememberLazyListState()
@@ -314,6 +328,20 @@ fun DialogPopupContent(
                             leadingContent = item.leadingContent,
                             trailingContent = item.trailingContent,
                             interactionSource = interactionSource,
+                            shape = ListItemDefaults.shape(RoundedCornerShape(12.dp)),
+                            scale = ListItemDefaults.scale(focusedScale = 1f, focusedSelectedScale = 1f),
+                            colors =
+                                ListItemDefaults.colors(
+                                    contentColor = LabColors.Text,
+                                    selectedContainerColor = LabColors.Accent.copy(alpha = .2f),
+                                    selectedContentColor = LabColors.AccentSoft,
+                                    focusedContainerColor = LabColors.Focus,
+                                    focusedContentColor = LabColors.OnFocus,
+                                    pressedContainerColor = LabColors.Focus,
+                                    pressedContentColor = LabColors.OnFocus,
+                                    focusedSelectedContainerColor = LabColors.Focus,
+                                    focusedSelectedContentColor = LabColors.OnFocus,
+                                ),
                             modifier =
                                 Modifier
                                     .focusRequester(focusRequesters[index])

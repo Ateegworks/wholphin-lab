@@ -222,6 +222,7 @@ class SeriesViewModel
                 }
 
                 if (seriesPageType == SeriesPageType.DETAILS) {
+                    viewModelScope.launchIO { openCurrentSeason(seasons) }
                     viewModelScope.launchIO {
                         trailerService.getLocalTrailers(series).letNotEmpty { localTrailers ->
                             _state.update { it.copy(trailers = localTrailers + remoteTrailers) }
@@ -304,6 +305,12 @@ class SeriesViewModel
             state.value.series.successValue?.let { item ->
                 viewModelScope.launchIO {
                     (state.value.seasons as? ApiRequestPager<*>)?.refresh()
+                }
+                if (seriesPageType == SeriesPageType.DETAILS) {
+                    // Coming back from the player: update progress and watched marks
+                    state.value.seasons.getOrNull(position.value.seasonTabIndex)?.let {
+                        loadEpisodes(it.id, it.indexNumber)
+                    }
                 }
             }
         }
@@ -408,7 +415,7 @@ class SeriesViewModel
                     it.copy(
                         peopleInEpisode = PeopleInItem(),
                         episodes = EpisodeList.Loading,
-                        extras = emptyList(),
+                        extras = if (seriesPageType == SeriesPageType.OVERVIEW) emptyList() else it.extras,
                     )
                 }
             }
@@ -422,10 +429,32 @@ class SeriesViewModel
                     }
                 _state.update { it.copy(episodes = episodes) }
             }
-            viewModelScope.launchIO {
-                val extras = extrasService.getExtras(seasonId)
-                _state.update { it.copy(extras = extras) }
+            if (seriesPageType == SeriesPageType.OVERVIEW) {
+                viewModelScope.launchIO {
+                    val extras = extrasService.getExtras(seasonId)
+                    _state.update { it.copy(extras = extras) }
+                }
             }
+        }
+
+        /** Opens the title page on the season being watched: the first regular one with episodes left. */
+        private suspend fun openCurrentSeason(seasons: List<BaseItem?>) {
+            if (seasons.isEmpty()) return
+            (seasons as? ApiRequestPager<*>)?.getBlocking(0)
+            val loaded = seasons.indices.take(20).associateWith { seasons.getOrNull(it) }
+            val regular = loaded.filterValues { it != null && (it.indexNumber ?: 0) > 0 }
+            val index =
+                regular.entries.firstOrNull { it.value?.data?.userData?.played != true }?.key
+                    ?: regular.keys.firstOrNull()
+                    ?: 0
+            showSeason(index)
+        }
+
+        /** Shows another season's episodes on the title page. */
+        fun showSeason(index: Int) {
+            val season = state.value.seasons.getOrNull(index) ?: return
+            position.update { SeriesOverviewPosition(index, 0) }
+            loadEpisodes(season.id, season.indexNumber)
         }
 
         fun setWatched(

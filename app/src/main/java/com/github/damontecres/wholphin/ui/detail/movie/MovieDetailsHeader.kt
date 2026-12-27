@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.detail.movie
 
+import com.github.damontecres.wholphin.ui.lab.LabEndsAt
 import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
 import com.github.damontecres.wholphin.ui.lab.LabDetailTitle
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,11 @@ fun MovieDetailsHeader(
     ) {
         // Title (Wholphin Lab style: pills, big title, rating chips, meta)
         if (LAB_CARDS) {
-            LabDetailTitle(movie)
+            LabDetailTitle(
+                item = movie,
+                showLogo = preferences.appPreferences.interfacePreferences.showLogos,
+                modifier = Modifier.fillMaxWidth(.75f).padding(start = HeaderUtils.startPadding),
+            )
         } else {
             TitleOrLogo(
                 item = movie,
@@ -135,6 +140,9 @@ fun MovieDetailsHeader(
                         modifier = Modifier.padding(start = HeaderUtils.startPadding),
                     )
                 }
+            if (LAB_CARDS) {
+                LabEndsAt(movie, Modifier.padding(start = HeaderUtils.startPadding, top = 4.dp))
+            }
         }
     }
 }

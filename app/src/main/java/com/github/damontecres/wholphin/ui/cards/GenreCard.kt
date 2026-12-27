@@ -63,6 +63,7 @@ fun GenreCard(
 ) {
     val background = rememberIdColor(genreId).copy(alpha = .6f)
     Card(
+        scale = CardDefaults.scale(focusedScale = 1f),
         modifier = modifier,
         onClick = onClick,
         onLongClick = onLongClick,

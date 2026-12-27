@@ -1,20 +1,11 @@
 package com.github.damontecres.wholphin.ui.lab
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.unit.dp
+import com.github.damontecres.wholphin.data.filter.labDefaultFromYear
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.SeerrService
-import com.github.damontecres.wholphin.ui.discover.DiscoverRow
 import com.github.damontecres.wholphin.ui.discover.DiscoverRowData
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
@@ -42,12 +33,18 @@ import javax.inject.Inject
 data class LabHomeRow(
     val row: DiscoverRowData,
     val more: Destination? = null,
+    /** Stable name of the row, so focus can come back to it */
+    val key: String,
+    /** Top rated rows show 1, 2, 3... next to each title */
+    val ranked: Boolean = false,
 )
 
 data class LabHomeDiscoverState(
     val watchLater: LabHomeRow? = null,
     val forYou: LabHomeRow? = null,
     val discoverRows: List<LabHomeRow> = emptyList(),
+    /** Titles offered one at a time at the top of home */
+    val picks: List<LabHeroPick> = emptyList(),
 ) {
     val rows: List<LabHomeRow> get() = listOfNotNull(watchLater, forYou) + discoverRows
 }
@@ -88,7 +85,7 @@ class LabHomeDiscoverViewModel
                         val row =
                             try {
                                 watchLaterService.items().labVisibleIgnoringHidden().takeIf { it.isNotEmpty() }?.let { items ->
-                                    LabHomeRow(DiscoverRowData(StringStringProvider("Watch later"), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN))
+                                    LabHomeRow(DiscoverRowData(StringStringProvider("Watch later"), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN), key = "watch_later")
                                 }
                             } catch (ex: Exception) {
                                 Timber.w(ex, "Lab watch later row failed")
@@ -99,19 +96,37 @@ class LabHomeDiscoverViewModel
                 }
                 val seen = mutableSetOf<Pair<SeerrItemType, Int>>()
 
-                fun unique(items: List<DiscoverItem>): List<DiscoverItem> = items.labVisible().filter(::passesRating).filter { seen.add(it.type to it.id) }
+                fun unique(
+                    items: List<DiscoverItem>,
+                    minVotes: Int = LAB_MIN_VOTES,
+                ): List<DiscoverItem> = items.labVisible().filter { passesRating(it, minVotes) }.filter { seen.add(it.type to it.id) }
 
                 // "For you": recommendations from the titles most recently added to the library
+                val recommendations =
+                    try {
+                        recommendationsFromLibrary()
+                    } catch (ex: Exception) {
+                        Timber.w(ex, "Lab recommendations failed")
+                        emptyList()
+                    }
+                val reasons = recommendations.associate { (item, because) -> (item.type to item.id) to because }
                 val forYou =
                     try {
-                        unique(recommendationsFromLibrary())
+                        unique(recommendations.map { it.first })
                             .takeIf { it.size >= 4 }
-                            ?.let { LabHomeRow(DiscoverRowData(StringStringProvider("For you"), DataLoadingState.Success(it), DiscoverRequestType.UNKNOWN)) }
+                            ?.let { LabHomeRow(DiscoverRowData(StringStringProvider("For you"), DataLoadingState.Success(it), DiscoverRequestType.UNKNOWN), key = "for_you") }
                     } catch (ex: Exception) {
                         Timber.w(ex, "Lab for-you row failed")
                         null
                     }
-                state.update { it.copy(forYou = forYou) }
+                val picks =
+                    (forYou?.row?.items as? DataLoadingState.Success<List<DiscoverItem>>)
+                        ?.data
+                        .orEmpty()
+                        .filter { it.backDropUrl != null }
+                        .take(8)
+                        .map { LabHeroPick(reason = "Because you have ${reasons[it.type to it.id]}", suggestion = it) }
+                state.update { it.copy(forYou = forYou, picks = picks) }
 
                 val topMovies = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 2000)
                 val topSeries = DiscoverFilter(sortBy = DiscoverSortAndDirection(DiscoverSort.TMDB_VOTE), voteCountGte = 500)
@@ -132,6 +147,7 @@ class LabHomeDiscoverViewModel
                         Triple("Popular movies", suspend { seerrService.discoverMovies() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.DISCOVER_MOVIES)),
                         Triple("Popular series", suspend { seerrService.discoverTv() }, Destination.DiscoverMoreResult(type = DiscoverRequestType.DISCOVER_TV)),
                         tvRow("Popular anime", DiscoverFilter(genreIds = listOf(16), language = "ja")),
+                        movieRow("On Apple TV+ and OSN+", DiscoverFilter(networkIds = listOf(350, 629))),
                         movieRow("Action movies", g(28)),
                         tvRow("Crime series", g(80)),
                         movieRow("Thrillers", g(53)),
@@ -139,6 +155,8 @@ class LabHomeDiscoverViewModel
                         movieRow("Sci-fi movies", g(878)),
                         tvRow("Sci-fi & fantasy series", g(10765)),
                         movieRow("Comedy movies", g(35)),
+                        movieRow("Arab cinema", DiscoverFilter(language = "ar", voteCountGte = LAB_MIN_VOTES_ARABIC)),
+                        movieRow("Horror movies", g(27)),
                         tvRow("Comedy series", g(35)),
                         movieRow("Crime movies", g(80)),
                         tvRow("Mystery series", g(9648)),
@@ -170,8 +188,8 @@ class LabHomeDiscoverViewModel
                     }
                 val rows =
                     sources.zip(fetched).mapNotNull { (src, list) ->
-                        val items = unique(list)
-                        if (items.size < 4) null else LabHomeRow(DiscoverRowData(StringStringProvider(src.first), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN), src.third)
+                        val items = unique(list, if (src.first == "Arab cinema") LAB_MIN_VOTES_ARABIC else LAB_MIN_VOTES)
+                        if (items.size < 4) null else LabHomeRow(DiscoverRowData(StringStringProvider(src.first), DataLoadingState.Success(items), DiscoverRequestType.UNKNOWN), src.third, key = src.first, ranked = src.first.startsWith("Top rated"))
                     }
                 state.update { it.copy(discoverRows = rows) }
             }
@@ -186,9 +204,10 @@ class LabHomeDiscoverViewModel
         /**
          * TMDB recommendations for up to 8 movies/series most recently added to
          * the library, ranked by how many of them recommend the same title.
-         * Titles already in the library are left out.
+         * Titles already in the library are left out. Each comes with the name of the
+         * library title that led to it.
          */
-        private suspend fun recommendationsFromLibrary(): List<DiscoverItem> {
+        private suspend fun recommendationsFromLibrary(): List<Pair<DiscoverItem, String>> {
             val userId = serverRepository.currentUser?.id ?: return emptyList()
             val recent =
                 api.itemsApi
@@ -204,7 +223,7 @@ class LabHomeDiscoverViewModel
                             enableTotalRecordCount = false,
                         ),
                     ).content.items
-            val score = linkedMapOf<Pair<SeerrItemType, Int>, Pair<DiscoverItem, Int>>()
+            val score = linkedMapOf<Pair<SeerrItemType, Int>, Scored>()
             recent.forEach { dto ->
                 val tmdb = dto.providerIds?.entries?.firstOrNull { it.key.equals("Tmdb", true) }?.value?.toIntOrNull() ?: return@forEach
                 val recs =
@@ -222,17 +241,26 @@ class LabHomeDiscoverViewModel
                     if (rec.availability == com.github.damontecres.wholphin.data.model.SeerrAvailability.AVAILABLE) return@forEachIndexed
                     val key = rec.type to rec.id
                     val prev = score[key]
-                    score[key] = rec to ((prev?.second ?: 0) + (10 - i))
+                    score[key] = Scored(rec, (prev?.score ?: 0) + (10 - i), prev?.because ?: dto.name.orEmpty())
                 }
             }
-            return score.values.sortedByDescending { it.second }.map { it.first }.take(25)
+            return score.values.sortedByDescending { it.score }.map { it.item to it.because }.take(25)
         }
 
-        private fun passesRating(item: DiscoverItem): Boolean {
+        private data class Scored(
+            val item: DiscoverItem,
+            val score: Int,
+            val because: String,
+        )
+
+        private fun passesRating(
+            item: DiscoverItem,
+            minVotes: Int,
+        ): Boolean {
             // Known titles only: TMDB vote count is roughly a tenth of IMDb's, so 150 TMDB votes ~ 1,000+ IMDb votes.
-            if ((item.voteCount ?: 0) < LAB_MIN_VOTES) return false
+            if ((item.voteCount ?: 0) < minVotes) return false
             // Before 1990 hidden on home (search still finds them)
-            item.releaseDate?.let { if (it.year < com.github.damontecres.wholphin.data.filter.LAB_DEFAULT_FROM_YEAR) return false }
+            item.releaseDate?.let { if (it.year < (labDefaultFromYear() ?: 0)) return false }
             if (!LabRatingFilter.enabled) return true
             val rating = item.voteAverage ?: return false
             return rating >= 6.0
@@ -246,35 +274,7 @@ class LabHomeDiscoverViewModel
 /** Explicit titles out, hidden ones kept (Watch later shows what you saved). */
 private fun List<DiscoverItem>.labVisibleIgnoringHidden(): List<DiscoverItem> = filterNot { LabSafety.isBlocked(it) }
 
-fun LazyListScope.labDiscoverRows(
-    state: LabHomeDiscoverState,
-    viewModel: LabHomeDiscoverViewModel,
-) {
-    state.rows.forEachIndexed { index, homeRow ->
-        val row = homeRow.row
-        item(key = "lab_discover_$index") {
-            val focusRequester = remember { FocusRequester() }
-            val hiddenKeys by com.github.damontecres.wholphin.util.LabHidden.keys.collectAsState()
-            val shownRow =
-                remember(row, hiddenKeys) {
-                    val items = (row.items as? DataLoadingState.Success<List<DiscoverItem>>)?.data
-                    if (items == null) row else row.copy(items = DataLoadingState.Success(items.filterNot { com.github.damontecres.wholphin.util.LabHidden.isHidden(it) }))
-                }
-            DiscoverRow(
-                row = shownRow,
-                onClickItem = { _, item -> viewModel.open(item) },
-                onLongClickItem = { _, _ -> },
-                onCardFocus = {},
-                focusRequester = focusRequester,
-                enableViewMore = homeRow.more != null,
-                onClickViewMore = { homeRow.more?.let(viewModel::more) },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-            )
-        }
-    }
-}
-
 const val LAB_MIN_VOTES = 150
+
+/** Arab films have far fewer TMDB votes; the usual limit would leave the row empty. */
+const val LAB_MIN_VOTES_ARABIC = 20

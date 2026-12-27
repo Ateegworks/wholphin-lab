@@ -1,5 +1,9 @@
 package com.github.damontecres.wholphin.ui.components
 
+import com.github.damontecres.wholphin.ui.lab.labButtonColors
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -89,7 +93,8 @@ fun ExpandablePlayButtons(
     chooseVersionParams: ChooseVersionParams?,
     buttonOnFocusChanged: (FocusState) -> Unit,
     modifier: Modifier = Modifier,
-) {
+    afterPlay: (@Composable (Modifier) -> Unit)? = null,
+) = CompositionLocalProvider(LocalButtonLabels provides true) {
     val resources = LocalResources.current
     val firstFocus = remember { FocusRequester() }
     val restartInteractionSource = remember { MutableInteractionSource() }
@@ -104,7 +109,7 @@ fun ExpandablePlayButtons(
     var chooseVersion by remember { mutableStateOf<DialogParams?>(null) }
 
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(8.dp),
         modifier =
             modifier
@@ -133,6 +138,19 @@ fun ExpandablePlayButtons(
                     modifier = Modifier.onFocusChanged(buttonOnFocusChanged),
                     mirrorIcon = true,
                     interactionSource = restartInteractionSource,
+                )
+            }
+        }
+
+        if (afterPlay != null) {
+            item("after_play") { afterPlay(Modifier.onFocusChanged(buttonOnFocusChanged)) }
+        }
+        if (trailers != null) {
+            item("trailers") {
+                TrailerButton(
+                    trailers = trailers,
+                    trailerOnClick = trailerOnClick,
+                    modifier = Modifier.onFocusChanged(buttonOnFocusChanged),
                 )
             }
         }
@@ -181,16 +199,6 @@ fun ExpandablePlayButtons(
                 modifier = Modifier.onFocusChanged(buttonOnFocusChanged),
             )
         }
-
-        if (trailers != null) {
-            item("trailers") {
-                TrailerButton(
-                    trailers = trailers,
-                    trailerOnClick = trailerOnClick,
-                    modifier = Modifier.onFocusChanged(buttonOnFocusChanged),
-                )
-            }
-        }
         if (canDelete) {
             item("delete") {
                 DeleteButton(
@@ -228,6 +236,14 @@ fun ExpandablePlayButtons(
 
 val MinButtonSize = 40.dp
 
+/** Title pages always show the name of every button; elsewhere it appears on focus. */
+val LocalButtonLabels = staticCompositionLocalOf { false }
+
+private val labeledButtonPadding = PaddingValues(start = 8.dp, end = 12.dp)
+
+@Composable
+private fun buttonPadding(labeled: Boolean) = if (labeled) labeledButtonPadding else DefaultButtonPadding
+
 /**
  * An icon button typically used in a row for playing media
  *
@@ -252,7 +268,7 @@ fun ExpandablePlayButton(
             contentDescription = null,
             modifier =
                 Modifier
-                    .size(28.dp)
+                    .size(if (LocalButtonLabels.current) 22.dp else 28.dp)
                     .ifElse(mirrorIcon, Modifier.graphicsLayer { scaleX = -1f }),
         )
     },
@@ -281,7 +297,7 @@ fun ExpandablePlayButton(
             contentDescription = null,
             modifier =
                 Modifier
-                    .size(28.dp)
+                    .size(if (LocalButtonLabels.current) 22.dp else 28.dp)
                     .ifElse(mirrorIcon, Modifier.graphicsLayer { scaleX = -1f }),
         )
     },
@@ -302,16 +318,20 @@ fun ExpandablePlayButton(
     enabled: Boolean = true,
 ) {
     val isFocused = interactionSource.collectIsFocusedAsState().value
+    val labeled = LocalButtonLabels.current
     Button(
         onClick = { onClick.invoke(resume) },
         enabled = enabled,
         modifier =
             modifier.requiredSizeIn(
                 minWidth = MinButtonSize,
-                minHeight = MinButtonSize,
-                maxHeight = MinButtonSize,
+                minHeight = if (labeled) 38.dp else MinButtonSize,
+                maxHeight = if (labeled) 38.dp else MinButtonSize,
             ),
-        contentPadding = DefaultButtonPadding,
+        contentPadding = buttonPadding(labeled),
+        colors = if (labeled) labButtonColors() else buttonColors(),
+        contentHeight = if (labeled) 38.dp else MinButtonSize,
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (labeled) 1.05f else 1.1f),
         interactionSource = interactionSource,
     ) {
         Box(
@@ -323,7 +343,7 @@ fun ExpandablePlayButton(
         ) {
             icon.invoke(this)
         }
-        AnimatedVisibility(isFocused) {
+        AnimatedVisibility(isFocused || labeled) {
             Spacer(Modifier.size(8.dp))
             Text(
                 text = stringResource(title),
@@ -348,16 +368,20 @@ fun ExpandableFaButton(
     enabled: Boolean = true,
 ) {
     val isFocused = interactionSource.collectIsFocusedAsState().value
+    val labeled = LocalButtonLabels.current
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier =
             modifier.requiredSizeIn(
                 minWidth = MinButtonSize,
-                minHeight = MinButtonSize,
-                maxHeight = MinButtonSize,
+                minHeight = if (labeled) 38.dp else MinButtonSize,
+                maxHeight = if (labeled) 38.dp else MinButtonSize,
             ),
-        contentPadding = DefaultButtonPadding,
+        contentPadding = buttonPadding(labeled),
+        colors = if (labeled) labButtonColors() else buttonColors(),
+        contentHeight = if (labeled) 38.dp else MinButtonSize,
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (labeled) 1.05f else 1.1f),
         interactionSource = interactionSource,
     ) {
         Box(
@@ -375,7 +399,7 @@ fun ExpandableFaButton(
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        AnimatedVisibility(isFocused) {
+        AnimatedVisibility(isFocused || labeled) {
             Text(
                 text = stringResource(title),
                 style = MaterialTheme.typography.titleSmall,
@@ -391,6 +415,8 @@ fun TrailerButton(
     trailerOnClick: (Trailer) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Nothing to play: leave the button out instead of a dead "No trailers"
+    if (trailers.isEmpty() && LocalButtonLabels.current) return
     var showDialog by remember { mutableStateOf(false) }
     ExpandableFaButton(
         title =

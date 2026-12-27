@@ -331,7 +331,7 @@ fun <T : CardGridItem> CardGrid(
                         horizontalArrangement = Arrangement.spacedBy(spacing),
                         verticalArrangement = Arrangement.spacedBy(spacing),
                         state = gridState,
-                        contentPadding = PaddingValues(vertical = 16.dp),
+                        contentPadding = PaddingValues(start = 8.dp, top = 12.dp, bottom = 16.dp),
                         modifier =
                             Modifier
                                 .fillMaxSize()

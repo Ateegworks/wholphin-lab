@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
 import com.github.damontecres.wholphin.data.model.ServerUserConfig
 import com.github.damontecres.wholphin.preferences.AppPreferences
@@ -309,6 +310,14 @@ class HomeViewModel
                 backdropService.submit(item)
             }
         }
+
+        fun updateBackdrop(item: DiscoverItem) {
+            viewModelScope.launchIO {
+                backdropService.submit(item)
+            }
+        }
+
+        fun dimBackdrop(dim: Boolean) = backdropService.dimImage(dim)
 
         fun deleteItem(
             position: RowColumn,

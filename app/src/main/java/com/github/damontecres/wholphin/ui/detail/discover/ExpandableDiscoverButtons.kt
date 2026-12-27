@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.detail.discover
 
+import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,10 +40,11 @@ fun ExpandableDiscoverButtons(
     buttonOnFocusChanged: (FocusState) -> Unit,
     modifier: Modifier = Modifier,
     pendingOnClick: () -> Unit = {},
-) {
+    afterFirst: (@Composable (Modifier) -> Unit)? = null,
+) = CompositionLocalProvider(LocalButtonLabels provides true) {
     val firstFocus = remember { FocusRequester() }
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(8.dp),
         modifier =
             modifier
@@ -131,6 +134,9 @@ fun ExpandableDiscoverButtons(
                         .focusRequester(firstFocus)
                         .onFocusChanged(buttonOnFocusChanged),
             )
+        }
+        if (afterFirst != null) {
+            item("after_first") { afterFirst(Modifier.onFocusChanged(buttonOnFocusChanged)) }
         }
         if (availability == SeerrAvailability.PARTIALLY_AVAILABLE) {
             item("request_partial") {

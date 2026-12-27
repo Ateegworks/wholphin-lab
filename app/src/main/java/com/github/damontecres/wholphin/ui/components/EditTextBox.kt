@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -78,6 +79,7 @@ fun EditTextBox(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
             errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
             errorTextColor = MaterialTheme.colorScheme.onErrorContainer,
+            focusedIndicatorColor = MaterialTheme.colorScheme.border,
         )
     val textColor =
         when {
@@ -233,6 +235,7 @@ fun EditTextBox(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
             errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
             errorTextColor = MaterialTheme.colorScheme.onErrorContainer,
+            focusedIndicatorColor = MaterialTheme.colorScheme.border,
         )
     CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
         BasicTextField(
@@ -299,10 +302,15 @@ fun EditTextBox(
                                 enabled = enabled,
                                 isError = !isInputValid.invoke(value),
                                 interactionSource = interactionSource,
-                                modifier = Modifier,
+                                modifier =
+                                    if (interactionSource.collectIsFocusedAsState().value) {
+                                        Modifier.border(3.dp, MaterialTheme.colorScheme.border, CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
                                 colors = colors,
                                 shape = CircleShape,
-                                focusedIndicatorLineThickness = 4.dp,
+                                focusedIndicatorLineThickness = 0.dp,
                                 unfocusedIndicatorLineThickness = 0.dp,
                             )
                         },
@@ -324,6 +332,7 @@ fun SearchEditTextBox(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     height: Dp = 40.dp,
+    placeholder: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     EditTextBox(
@@ -352,6 +361,7 @@ fun SearchEditTextBox(
         enabled = enabled,
         readOnly = readOnly,
         height = height,
+        placeholder = placeholder,
         interactionSource = interactionSource,
     )
 }

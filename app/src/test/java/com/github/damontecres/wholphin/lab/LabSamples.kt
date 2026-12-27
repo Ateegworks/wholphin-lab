@@ -5,82 +5,87 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.ui.cards.ItemRowTitle
 import com.github.damontecres.wholphin.ui.lab.LabCardModel
-import com.github.damontecres.wholphin.ui.lab.LabHeroModel
-import com.github.damontecres.wholphin.ui.lab.LabNavItem
-import com.github.damontecres.wholphin.ui.lab.LabColors
 import com.github.damontecres.wholphin.ui.lab.LabDimens
+import com.github.damontecres.wholphin.ui.lab.LabHeroModel
+import com.github.damontecres.wholphin.ui.lab.LabIcons
+import com.github.damontecres.wholphin.ui.lab.LabNavItem
 import com.github.damontecres.wholphin.ui.lab.LabPosterCard
+import com.github.damontecres.wholphin.ui.lab.LabRanked
 
 object LabSamples {
-    val nav =
+    fun nav(selected: String) =
         listOf(
-            LabNavItem("home", "Home", true) {},
-            LabNavItem("movies", "Movies", false) {},
-            LabNavItem("shows", "Shows", false) {},
-            LabNavItem("anime", "Anime", false) {},
-            LabNavItem("fav", "My List", false) {},
-        )
+            "Search" to LabIcons.Search,
+            "Home" to LabIcons.Home,
+            "Discover" to LabIcons.Discover,
+            "My list" to LabIcons.MyList,
+            "Library" to LabIcons.Library,
+            "Settings" to LabIcons.Settings,
+        ).map { (name, icon) -> LabNavItem(name, name, icon, name == selected) {} }
+
     val hero =
         LabHeroModel(
-            kicker = listOf("In library", "RESUME"),
             title = "Severance",
-            subtitle = "S2 · E4 · Woe's Hollow",
+            reason = "Because you watched Dark",
             rating = "8.7",
             critic = 96,
-            meta = "2022 · Drama, Sci-Fi · United States · ~50m/ep · TV-MA",
+            meta = "2022   ~50m/ep   Series",
             overview = "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
         )
 
-    val continueWatching =
+    val film =
+        LabHeroModel(
+            title = "The Green Mile",
+            rating = "8.6",
+            critic = 79,
+            meta = "1999   3h 9m   R   Drama, Crime, Fantasy",
+        )
+
+    val watching =
         listOf(
-            LabCardModel("Severance", "S2 · E4 · Woe's Hollow", null, runtime = "52m", progress = .4f, note = "31m left", placeholder = Color(0xFF1B3A4F)),
-            LabCardModel("Oppenheimer", "2023 · Movie", null, "8.3", 93, "3h", progress = .7f, note = "54m left", placeholder = Color(0xFF4A2C1A)),
+            LabCardModel("Hunter x Hunter", null, null, runtime = null, progress = .4f, note = "S2 E14 · 12m left", placeholder = Color(0xFF1B3A4F)),
+            LabCardModel("Oppenheimer", "2023", null, "8.3", 93, null, progress = .7f, note = "54m left", placeholder = Color(0xFF4A2C1A)),
         )
     val posters =
         listOf(
-            LabCardModel("The Green Mile", "1999 · Movie", null, "8.6", 79, "3h 9m", watched = true, placeholder = Color(0xFF2E4A3A)),
-            LabCardModel("Dune: Part Two", "2024 · Movie", null, "8.5", 92, "2h 46m", placeholder = Color(0xFF6B4A22)),
-            LabCardModel("Hunter x Hunter", "2011 · Series · 3 seasons", null, "9.0", null, "~23m/ep", unwatchedCount = 12, placeholder = Color(0xFF2B3F6B)),
-            LabCardModel("Severance", "2022 · Series · 2 seasons", null, "8.7", 96, "~50m/ep", favorite = true, sourceLabel = "Apple TV+", placeholder = Color(0xFF1B3A4F)),
-            LabCardModel("Night of the Living Dead", "1968 · Movie", null, "7.8", 95, "1h 36m", placeholder = Color(0xFF3A3A3A)),
-            LabCardModel("Big Buck Bunny", "2008 · Movie", null, "6.4", null, "10m", placeholder = Color(0xFF3F6B2B)),
+            LabCardModel("The Green Mile", "1999", null, "8.6", 79, "3h 9m", watched = true, placeholder = Color(0xFF2E4A3A)),
+            LabCardModel("Dune: Part Two", "2024", null, "8.5", 92, "2h 46m", placeholder = Color(0xFF6B4A22)),
+            LabCardModel("Hunter x Hunter", "2011", null, "9.0", null, "~23m/ep", unwatchedCount = 12, placeholder = Color(0xFF2B3F6B)),
+            LabCardModel("The Lord of the Rings: The Return of the King", "2003", null, "9.0", 94, "3h 21m", ready = true, placeholder = Color(0xFF1B3A4F)),
+            LabCardModel("كفرناحوم", "2018", null, "8.4", 90, "2h 6m", placeholder = Color(0xFF3A3A3A)),
+            LabCardModel("Big Buck Bunny", "2008", null, "6.4", null, "10m", sourceLabel = "Requested", placeholder = Color(0xFF3F6B2B)),
+            LabCardModel("Interstellar", "2014", null, "8.7", 73, "2h 49m", favorite = true, placeholder = Color(0xFF26304A)),
         )
 
     @Composable
-    fun RowTitle(
+    fun Cards(
         title: String,
-        sub: String? = null,
+        models: List<LabCardModel>,
+        wide: Boolean = false,
+        ranked: Boolean = false,
+        firstModifier: Modifier = Modifier,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom,
-            modifier = Modifier.padding(start = LabDimens.pagePadding, top = 14.dp, bottom = 8.dp),
-        ) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = LabColors.Text)
-            sub?.let { Text(it, fontSize = 13.sp, color = LabColors.TextMuted) }
-        }
-    }
-
-    @Composable
-    fun HomeRows() {
-        Column {
-            RowTitle("Continue watching", "Across your library")
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = LabDimens.pagePadding)) {
-                continueWatching.forEach {
-                    LabPosterCard(it, {}, {}, width = LabDimens.wideWidth * .8f, height = LabDimens.wideHeight * .8f)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ItemRowTitle(title)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(LabDimens.cardGap),
+                modifier = Modifier.padding(start = 8.dp, top = 5.dp, bottom = 5.dp),
+            ) {
+                models.forEachIndexed { index, model ->
+                    val height = if (wide) LabDimens.wideHeight else LabDimens.posterHeight
+                    val width = if (wide) LabDimens.wideHeight * (16f / 9f) else LabDimens.posterWidth
+                    val base = if (index == 0) firstModifier else Modifier
+                    if (ranked) {
+                        LabRanked(index + 1) { LabPosterCard(model, {}, {}, base.then(it), width = width, height = height) }
+                    } else {
+                        LabPosterCard(model, {}, {}, base, width = width, height = height)
+                    }
                 }
-            }
-            RowTitle("Ready to watch now")
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = LabDimens.pagePadding)) {
-                posters.forEach { LabPosterCard(it, {}, {}, width = 120.dp, height = 180.dp) }
             }
         }
     }

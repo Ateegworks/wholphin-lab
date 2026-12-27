@@ -99,7 +99,7 @@ fun LabDiscoverCard(
     val model =
         remember(item, info) {
             if (item == null) {
-                LabCardModel(title = "", meta = null, imageUrl = null, sourceLabel = null)
+                LabCardModel(title = "", meta = null, imageUrl = null)
             } else {
                 val runtime =
                     info?.runtimeMinutes?.minutes?.let(::formatLabRuntime)?.let {
@@ -111,10 +111,9 @@ fun LabDiscoverCard(
                     imageUrl = item.posterUrl,
                     rating = formatLabRating(item.voteAverage ?: info?.rating),
                     runtime = runtime,
+                    ready = item.availability == SeerrAvailability.AVAILABLE || item.availability == SeerrAvailability.PARTIALLY_AVAILABLE,
                     sourceLabel =
                         when (item.availability) {
-                            SeerrAvailability.AVAILABLE -> "In library"
-                            SeerrAvailability.PARTIALLY_AVAILABLE -> "Partly in library"
                             SeerrAvailability.PENDING, SeerrAvailability.PROCESSING -> "Requested"
                             else -> null
                         },

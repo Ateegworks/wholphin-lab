@@ -58,6 +58,8 @@ object LabActions {
         tmdbId: Int?,
     ): Boolean = tmdbId != null && tmdbId in entry(context).watchLater().ids.value
 
+    fun watchLaterIds(context: Context) = entry(context).watchLater().ids
+
     fun loadWatchLater(context: Context) {
         scope.launch { entry(context).watchLater().ensureLoaded() }
     }

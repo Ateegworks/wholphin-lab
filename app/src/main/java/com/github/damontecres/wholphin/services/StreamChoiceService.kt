@@ -332,7 +332,13 @@ class StreamChoiceService
                 }
             } else {
                 val subtitleLanguage =
-                    getPreferredLanguage(MediaStreamType.SUBTITLE, prefs, userConfig)
+                    getPreferredLanguage(
+                        MediaStreamType.SUBTITLE,
+                        prefs,
+                        userConfig,
+                        // Without an Arabic track the title's own default subtitles still apply
+                        arabicByDefault = candidates.any { it.language.equals("ara", true) },
+                    )
                 val subtitleMode =
                     when (prefs.userPreferences?.subtitleMode) {
                         SubtitleModePreference.USE_USER_PROFILE -> userConfig?.subtitleMode
@@ -571,6 +577,7 @@ fun getPreferredLanguage(
     type: MediaStreamType,
     prefs: UserPreferences,
     userConfig: UserConfiguration?,
+    arabicByDefault: Boolean = true,
 ): String? {
     val (pref, profileLang) =
         when (type) {
@@ -595,7 +602,7 @@ fun getPreferredLanguage(
             else -> pref
         }?.takeIf { it.isNotNullOrBlank() }
     // Wholphin Lab: Arabic subtitles by default when nothing else was chosen
-    if (chosen == null && type == MediaStreamType.SUBTITLE && pref != UserProfileSettings.PREFER_ANY_LANGUAGE) {
+    if (arabicByDefault && chosen == null && type == MediaStreamType.SUBTITLE && pref != UserProfileSettings.PREFER_ANY_LANGUAGE) {
         return "ara"
     }
     return chosen

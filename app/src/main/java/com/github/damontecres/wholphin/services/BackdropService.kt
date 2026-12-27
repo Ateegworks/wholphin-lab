@@ -51,6 +51,13 @@ class BackdropService
         private val _backdropFlow = MutableStateFlow<BackdropResult>(BackdropResult.NONE)
         val backdropFlow = _backdropFlow
 
+        /** Sahra: how strongly the artwork shows; lowered while focus is on rows of posters */
+        val imageAlpha = MutableStateFlow(1f)
+
+        fun dimImage(dim: Boolean) {
+            imageAlpha.value = if (dim) DIMMED_IMAGE_ALPHA else 1f
+        }
+
         /**
          * Update the backdrop to use the specified item
          */
@@ -277,3 +284,6 @@ data class ExtractedColors(
         val DEFAULT = ExtractedColors(Color.Unspecified, Color.Unspecified, Color.Unspecified)
     }
 }
+
+/** Artwork strength behind rows of posters */
+private const val DIMMED_IMAGE_ALPHA = .28f

@@ -35,6 +35,19 @@ import androidx.tv.material3.ProvideTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
+@Composable
+fun buttonColors(): ClickableSurfaceColors =
+    ClickableSurfaceDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+        contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+        focusedContainerColor = MaterialTheme.colorScheme.onSurface,
+        focusedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        pressedContainerColor = MaterialTheme.colorScheme.onSurface,
+        pressedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+    )
+
 /**
  * This is a re-implementation of [androidx.tv.material3.Button] with altered sizing, padding, colors, etc
  *
@@ -52,17 +65,7 @@ fun Button(
         ClickableSurfaceDefaults.shape(
             shape = CircleShape,
         ),
-    colors: ClickableSurfaceColors =
-        ClickableSurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-            contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-            focusedContainerColor = MaterialTheme.colorScheme.onSurface,
-            focusedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            pressedContainerColor = MaterialTheme.colorScheme.onSurface,
-            pressedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-        ),
+    colors: ClickableSurfaceColors = buttonColors(),
     tonalElevation: Dp = 0.dp,
     border: ClickableSurfaceBorder =
         ClickableSurfaceDefaults.border(

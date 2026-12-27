@@ -3,22 +3,54 @@ package com.github.damontecres.wholphin.lab
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.ui.components.DialogItem
+import com.github.damontecres.wholphin.ui.components.DialogPopupContent
+import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
+import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
+import com.github.damontecres.wholphin.ui.lab.LabButton
+import com.github.damontecres.wholphin.ui.lab.LabChip
+import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabColors
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverFilters
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverQuery
+import com.github.damontecres.wholphin.ui.lab.LabGenre
 import com.github.damontecres.wholphin.ui.lab.LabHero
-import com.github.damontecres.wholphin.ui.lab.LabNavItem
-import com.github.damontecres.wholphin.ui.lab.LabTopNav
+import com.github.damontecres.wholphin.ui.lab.LabMenuOption
+import com.github.damontecres.wholphin.ui.lab.LabMenuOptions
+import com.github.damontecres.wholphin.ui.lab.LabRail
+import com.github.damontecres.wholphin.ui.lab.LabResultCount
+import com.github.damontecres.wholphin.ui.lab.LabWhere
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.Rule
 import org.junit.Test
@@ -28,12 +60,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.time.Duration.Companion.minutes
 
 /**
- * Renders Wholphin Lab screens to PNG files under app/build/lab-screens so the
- * redesign can be compared with the prototype without a TV. 960x540dp at xhdpi
- * matches a 1080p Android TV.
+ * Renders Sahra screens to PNG files under app/build/lab-screens so the design
+ * can be compared with the prototype without a TV. 960x540dp at xhdpi matches
+ * a 1080p Android TV.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
@@ -41,56 +75,219 @@ class LabScreenshots {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun snap(
-        name: String,
+    private val focus = FocusRequester()
+
+    private fun show(
+        page: String?,
+        railOpen: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         rule.setContent {
             WholphinTheme(appThemeColors = AppThemeColors.LAB) {
-                Box(
-                    Modifier
-                        .size(960.dp, 540.dp)
-                        .background(LabColors.Background),
-                ) {
-                    content()
+                Box(Modifier.size(960.dp, 540.dp).background(LabColors.Background)) {
+                    val contentFocus = FocusRequester()
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = if (page != null) 76.dp else 48.dp, end = 16.dp)
+                            .focusRequester(contentFocus)
+                            .focusRestorer(),
+                    ) { content() }
+                    if (page != null) {
+                        LabRail(
+                            items = LabSamples.nav(page),
+                            profileName = "TV",
+                            onProfileClick = {},
+                            contentFocus = contentFocus,
+                            forceOpen = railOpen,
+                        )
+                    }
                 }
             }
         }
+        rule.waitForIdle()
+    }
+
+    private fun save(
+        name: String,
+        focused: Boolean = true,
+    ) {
+        if (focused) rule.runOnIdle { focus.requestFocus() }
         rule.waitForIdle()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/lab-screens").apply { mkdirs() }
         FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test
-    fun topNav() =
-        snap("01-top-nav") {
-            Column {
-                LabTopNav(
-                    items =
-                        listOf(
-                            LabNavItem("home", "Home", true) {},
-                            LabNavItem("movies", "Movies", false) {},
-                            LabNavItem("shows", "Shows", false) {},
-                            LabNavItem("anime", "Anime", false) {},
-                            LabNavItem("fav", "My List", false) {},
-                        ),
-                    profileInitial = "A",
-                    onProfileClick = {},
-                    onSearchClick = {},
-                    onSettingsClick = {},
-                )
-                LabSamples.HomeRows()
+    @Composable
+    private fun HomeTop() {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.padding(start = 8.dp, top = 52.dp).width(460.dp),
+        ) {
+            LabHero(LabSamples.hero)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LabButton("View title", {}, Modifier.focusRequester(focus))
+                LabButton("In Watch later", {}, active = true)
+                LabButton("Another pick", {})
             }
         }
+        Box(Modifier.padding(top = 360.dp)) { LabSamples.Cards("Continue watching", LabSamples.watching, wide = true) }
+    }
 
     @Test
-    fun home() =
-        snap("02-home") {
-            Column {
-                LabTopNav(items = LabSamples.nav, profileInitial = "A", onProfileClick = {}, onSearchClick = {}, onSettingsClick = {})
-                LabHero(LabSamples.hero, Modifier.height(200.dp))
-                LabSamples.HomeRows()
+    fun home() {
+        show("Home") { HomeTop() }
+        save("01-home")
+    }
+
+    @Test
+    fun railOpen() {
+        show("Home", railOpen = true) { HomeTop() }
+        save("02-rail-open")
+    }
+
+    @Test
+    fun rows() {
+        show("Home") {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 16.dp)) {
+                LabSamples.Cards("For you", LabSamples.posters, firstModifier = Modifier.focusRequester(focus))
+                LabSamples.Cards("Top rated films", LabSamples.posters.take(5), ranked = true)
             }
         }
+        save("03-rows")
+    }
+
+    @Test
+    fun discover() {
+        show("Discover") {
+            val query = LabDiscoverQuery(genres = setOf(LabGenre.entries[0], LabGenre.entries[1]), minRating = 6)
+            Column {
+                LabDiscoverFilters(
+                    query = query,
+                    defaultQuery = LabDiscoverQuery(minRating = 6),
+                    services = listOf(LabWhere.AppleTv, LabWhere.Osn),
+                    onChange = {},
+                    onReset = {},
+                    modifier = Modifier.padding(start = 8.dp, top = 20.dp),
+                )
+                LabResultCount("1,240 titles since 1990", Modifier.padding(start = 8.dp, top = 12.dp))
+                LabSamples.Cards("", LabSamples.posters, firstModifier = Modifier.focusRequester(focus))
+            }
+        }
+        save("04-discover")
+    }
+
+    @Test
+    fun genreMenu() {
+        show("Discover") {
+            Box(
+                Modifier
+                    .padding(start = 60.dp, top = 60.dp)
+                    .background(LabColors.Surface3, RoundedCornerShape(16.dp))
+                    .padding(vertical = 8.dp),
+            ) {
+                LabMenuOptions(
+                    options = LabGenre.entries.mapIndexed { i, genre -> LabMenuOption(genre.label, i in 1..2) {} },
+                    columns = 3,
+                    columnWidth = 150.dp,
+                    onPicked = {},
+                )
+            }
+        }
+        save("05-genre-menu", focused = false)
+    }
+
+    @Test
+    fun title() {
+        show(null) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 48.dp)) {
+                LabHero(LabSamples.film, Modifier.padding(start = 8.dp), overviewLines = 0)
+                ExpandablePlayButtons(
+                    title = "The Green Mile",
+                    resumePosition = 10.minutes,
+                    watched = false,
+                    favorite = true,
+                    canDelete = false,
+                    trailers = listOf(),
+                    playOnClick = {},
+                    watchOnClick = {},
+                    favoriteOnClick = {},
+                    moreOnClick = {},
+                    trailerOnClick = {},
+                    onConfirmDelete = {},
+                    chooseVersionParams = null,
+                    buttonOnFocusChanged = {},
+                    modifier = Modifier.focusRequester(focus),
+                    afterPlay = { LabButton("Watch later", {}, it) },
+                )
+                LabSamples.Cards("More like this", LabSamples.posters)
+            }
+        }
+        save("06-title")
+    }
+
+    @Test
+    fun sideSheet() {
+        show(null) {
+            Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxSize()) {
+                DialogPopupContent(
+                    title = "The Green Mile",
+                    dialogItems =
+                        listOf("Go to", "Play from start", "Mark watched", "Add to favorites", "Choose subtitles")
+                            .map { DialogItem(text = it, onClick = {}) },
+                    waiting = false,
+                    onDismissRequest = {},
+                    modifier =
+                        Modifier
+                            .focusRequester(focus)
+                            .width(310.dp)
+                            .fillMaxHeight()
+                            .background(LabColors.Surface2)
+                            .padding(horizontal = 24.dp, vertical = 28.dp),
+                )
+            }
+        }
+        save("07-side-sheet")
+    }
+
+    @Test
+    fun search() {
+        show("Search") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 24.dp)) {
+                SearchEditTextBox(
+                    value = "green",
+                    onValueChange = {},
+                    onSearchClick = {},
+                    readOnly = true,
+                    height = 46.dp,
+                    modifier = Modifier.padding(start = 8.dp).width(460.dp).focusRequester(focus),
+                )
+                LabChipRow(Modifier.padding(start = 8.dp)) {
+                    items(listOf("Discover", "Library")) { LabChip(it, {}, active = it == "Discover") }
+                }
+                LabSamples.Cards("Results", LabSamples.posters)
+            }
+        }
+        save("08-search")
+    }
+
+    /** Left from the page opens the rail on the current page; Right returns to where you were. */
+    @Test
+    fun railNavigation() {
+        show("Discover") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 200.dp)) {
+                LabButton("First", {}, Modifier.testTag("first").focusRequester(focus))
+                LabButton("Second", {}, Modifier.testTag("second"))
+            }
+        }
+        rule.runOnIdle { focus.requestFocus() }
+        rule.onNodeWithTag("first").assertIsFocused()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Discover").assertIsFocused()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("first").assertIsFocused()
+    }
 }

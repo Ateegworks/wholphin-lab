@@ -1,8 +1,7 @@
 package com.github.damontecres.wholphin.ui.main
 
 import com.github.damontecres.wholphin.ui.lab.LabHomeDiscoverViewModel
-import com.github.damontecres.wholphin.ui.lab.labDiscoverRows
-import com.github.damontecres.wholphin.ui.lab.LabHero
+import com.github.damontecres.wholphin.ui.lab.LabHomeContent
 import com.github.damontecres.wholphin.ui.lab.LabItemCard
 import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -139,7 +139,6 @@ fun HomePage(
             val playlistState by playlistViewModel.playlistState.collectAsState()
             var position by rememberPosition()
 
-            val onFocusPosition = remember { { it: RowColumn -> position = it } }
             val currentHomePrefs by rememberUpdatedState(preferences.appPreferences.homePagePreferences)
             val onClickItem =
                 remember {
@@ -221,21 +220,23 @@ fun HomePage(
                     }
                 }
 
-            HomePageContent(
+            DisposableEffect(Unit) { onDispose { viewModel.dimBackdrop(false) } }
+            LabHomeContent(
                 homeRows = homeRows,
-                position = position,
-                onFocusPosition = onFocusPosition,
+                discover = labDiscover,
                 onClickItem = onClickItem,
                 onLongClickItem = onLongClickItem,
                 onClickPlay = onClickPlay,
-                loadingState = refreshing,
-                showClock = preferences.appPreferences.interfacePreferences.showClock,
-                onUpdateBackdrop = viewModel::updateBackdrop,
-                showLogo = preferences.appPreferences.interfacePreferences.showLogos,
-                showViewMore = true,
                 onClickViewMore = onClickViewMore,
+                onClickDiscover = labDiscoverViewModel::open,
+                onClickDiscoverMore = { row -> row.more?.let(labDiscoverViewModel::more) },
+                onUpdateBackdrop = viewModel::updateBackdrop,
+                onUpdateDiscoverBackdrop = viewModel::updateBackdrop,
+                onDimBackdrop = viewModel::dimBackdrop,
+                showClock = preferences.appPreferences.interfacePreferences.showClock,
+                showLogo = preferences.appPreferences.interfacePreferences.showLogos,
+                refreshState = refreshing,
                 modifier = modifier,
-                extraRows = { labDiscoverRows(labDiscover, labDiscoverViewModel) },
             )
             overviewDialog?.let { info ->
                 ItemDetailsDialog(
@@ -301,18 +302,13 @@ fun HomePageContent(
     takeFocus: Boolean = true,
     showEmptyRows: Boolean = false,
     headerComposable: @Composable (focusedItem: BaseItem?) -> Unit = { focusedItem ->
-        if (LAB_CARDS) {
-            LabHero(item = focusedItem, modifier = Modifier.height(200.dp))
-        } else {
-            HomePageHeader(
-                item = focusedItem,
-                showLogo = showLogo,
-                modifier = HeaderUtils.modifier,
-            )
-        }
+        HomePageHeader(
+            item = focusedItem,
+            showLogo = showLogo,
+            modifier = HeaderUtils.modifier,
+        )
     },
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
-    extraRows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
 ) {
     val focusedItem =
         remember(homeRows, position) {
@@ -548,7 +544,6 @@ fun HomePageContent(
                             }
                         }
                     }
-                    extraRows()
                 }
             }
         }

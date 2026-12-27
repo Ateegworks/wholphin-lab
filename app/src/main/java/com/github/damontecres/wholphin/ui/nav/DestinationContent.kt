@@ -23,7 +23,7 @@ import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderTv
 import com.github.damontecres.wholphin.ui.detail.DebugPage
-import com.github.damontecres.wholphin.ui.detail.FavoritesPage
+import com.github.damontecres.wholphin.ui.lab.LabMyListPage
 import com.github.damontecres.wholphin.ui.detail.HomeRowGrid
 import com.github.damontecres.wholphin.ui.detail.PersonPage
 import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
@@ -39,7 +39,7 @@ import com.github.damontecres.wholphin.ui.detail.music.NowPlayingPage
 import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
 import com.github.damontecres.wholphin.ui.detail.series.SeriesDetails
 import com.github.damontecres.wholphin.ui.detail.series.SeriesOverview
-import com.github.damontecres.wholphin.ui.discover.DiscoverPage
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverPage
 import com.github.damontecres.wholphin.ui.discover.DiscoverRequestGrid
 import com.github.damontecres.wholphin.ui.main.HomePage
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
@@ -344,7 +344,7 @@ fun DestinationContent(
 
         Destination.Favorites -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            FavoritesPage(
+            LabMyListPage(
                 preferences = preferences,
                 modifier = modifier,
             )
@@ -377,8 +377,7 @@ fun DestinationContent(
 
         Destination.Discover -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            DiscoverPage(
-                preferences = preferences,
+            LabDiscoverPage(
                 modifier = modifier,
             )
         }

@@ -153,7 +153,7 @@ fun SeerrRequestsPage(
     viewModel: SeerrRequestsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState(SeerrRequestsState.EMPTY)
-    val columns = 6
+    val columns = com.github.damontecres.wholphin.ui.lab.LAB_GRID_COLUMNS
 
     when (val state = state.requests) {
         is DataLoadingState.Error -> {
@@ -213,6 +213,7 @@ fun SeerrRequestsPage(
                                 onLongClick = onLongClick,
                                 showOverlay = true,
                                 modifier = mod,
+                                width = androidx.compose.ui.unit.Dp.Unspecified,
                             )
                         },
                         columns = columns,

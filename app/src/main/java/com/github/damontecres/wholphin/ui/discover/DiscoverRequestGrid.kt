@@ -317,7 +317,7 @@ fun DiscoverRequestGrid(
                             width = Dp.Unspecified,
                         )
                     },
-                    columns = 6,
+                    columns = com.github.damontecres.wholphin.ui.lab.LAB_GRID_COLUMNS,
                     positionCallback = { columns, index ->
                         showHeader = index < columns
                         positionCallback.invoke(columns, index)

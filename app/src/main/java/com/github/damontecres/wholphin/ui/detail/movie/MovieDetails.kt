@@ -1,5 +1,8 @@
 package com.github.damontecres.wholphin.ui.detail.movie
 
+import com.github.damontecres.wholphin.ui.lab.labSeerrType
+import com.github.damontecres.wholphin.ui.lab.labTmdbId
+import com.github.damontecres.wholphin.ui.lab.LabWatchLaterButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -362,6 +365,11 @@ fun MovieDetailsContent(
                                 scope.launch(ExceptionHandler()) {
                                     bringIntoViewRequester.bringIntoView()
                                 }
+                            }
+                        },
+                        afterPlay = { buttonModifier ->
+                            movie.labTmdbId()?.let { tmdbId ->
+                                LabWatchLaterButton(tmdbId, movie.labSeerrType(), movie.title, buttonModifier)
                             }
                         },
                         trailers = state.trailers,

@@ -88,6 +88,7 @@ fun GridCard(
         modifier = modifier,
     ) {
         Card(
+            scale = CardDefaults.scale(focusedScale = 1f),
             modifier = Modifier.fillMaxWidth(),
             onClick = onClick,
             onLongClick = onLongClick,

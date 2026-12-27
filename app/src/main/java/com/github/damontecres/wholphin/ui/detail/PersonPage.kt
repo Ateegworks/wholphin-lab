@@ -1,5 +1,13 @@
 package com.github.damontecres.wholphin.ui.detail
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import com.github.damontecres.wholphin.ui.lab.LabColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -493,37 +501,32 @@ fun PersonHeader(
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
         modifier = modifier.bringIntoViewRequester(bringIntoViewRequester),
     ) {
         AsyncImage(
             model = imageUrl,
             contentDescription = name,
+            contentScale = ContentScale.Crop,
             modifier =
                 Modifier
-//                    .fillMaxWidth(.25f)
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10)),
+                    .padding(start = 8.dp)
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(LabColors.Surface3),
         )
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier =
-                Modifier
-//                    .fillMaxWidth(.7f)
-                    .weight(3f)
-                    .padding(top = 16.dp, end = 32.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-                        RoundedCornerShape(10),
-                    ).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.weight(1f).padding(top = 16.dp, end = 32.dp),
         ) {
             Text(
                 text = name,
                 color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.displaySmall,
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 8.dp),
             )
             birthdate?.let {
                 val age = if (deathdate == null) birthdate.until(LocalDate.now())?.years else null
@@ -542,7 +545,7 @@ fun PersonHeader(
                 Text(
                     text = text,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -551,7 +554,7 @@ fun PersonHeader(
                 Text(
                     text = stringResource(R.string.birthplace) + ": $birthPlace",
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -573,7 +576,7 @@ fun PersonHeader(
                 Text(
                     text = text,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -595,6 +598,7 @@ fun PersonHeader(
                 interactionSource = interactionSource,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            CompositionLocalProvider(LocalButtonLabels provides true) {
             ExpandableFaButton(
                 title = if (favorite) R.string.remove_favorite else R.string.add_favorite,
                 iconStringRes = R.string.fa_heart,
@@ -603,6 +607,7 @@ fun PersonHeader(
                 interactionSource = buttonInteractionSource,
                 modifier = Modifier,
             )
+            }
         }
     }
 }
