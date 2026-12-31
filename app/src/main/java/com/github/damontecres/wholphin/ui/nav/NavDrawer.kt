@@ -8,6 +8,9 @@ import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabDimens
 import com.github.damontecres.wholphin.ui.lab.LabIcons
 import com.github.damontecres.wholphin.ui.lab.LabRail
+import com.github.damontecres.wholphin.ui.lab.LabWakeAddressDialog
+import com.github.damontecres.wholphin.ui.lab.LabWakeViewModel
+import com.github.damontecres.wholphin.ui.lab.label
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.focus.focusRestorer
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -195,6 +198,8 @@ class NavDrawerViewModel
                             SEARCH_INDEX
                         } else if (key is Destination.NowPlaying) {
                             NOW_PLAYING_INDEX
+                        } else if (key is Destination.LabLibrary) {
+                            LIBRARY_INDEX
                         } else {
                             val idx = asDestinations.indexOf(key)
                             if (idx >= 0) {
@@ -298,6 +303,7 @@ private val labRailItemTypes =
 private const val HOME_INDEX = -1
 private const val SEARCH_INDEX = -2
 private const val NOW_PLAYING_INDEX = -3
+private const val LIBRARY_INDEX = -4
 
 /**
  * Display the left side navigation drawer with [DestinationContent] on the right
@@ -363,6 +369,10 @@ fun NavDrawer(
         val contentFocus = remember { FocusRequester() }
         var railHasFocus by remember { mutableStateOf(false) }
         val showRail = destination.labShowsRail
+        val wakeViewModel: LabWakeViewModel = hiltViewModel()
+        val wakeState by wakeViewModel.state.collectAsState()
+        LaunchedEffect(server.url) { wakeViewModel.learnAddress(server.url) }
+        LabWakeAddressDialog(wakeViewModel)
 
         // Libraries and extras, in the drawer's index order (visible items, then "more")
         val all = serviceState.items + serviceState.moreItems
@@ -371,6 +381,7 @@ fun NavDrawer(
             destination is Destination.Home ||
                 destination is Destination.Discover ||
                 destination is Destination.Favorites ||
+                destination is Destination.LabLibrary ||
                 destination is Destination.Search ||
                 libraries.any { (it.value as ServerNavDrawerItem).destination == destination }
 
@@ -378,6 +389,10 @@ fun NavDrawer(
         // From the rail, Back goes on as usual (home, then out of the app).
         BackHandler(enabled = isTopLevel && !railHasFocus) {
             if (!com.github.damontecres.wholphin.ui.lab.LabBackToTop.handle()) railFocus.tryRequestFocus()
+        }
+        val openLibrary = {
+            viewModel.setIndex(LIBRARY_INDEX)
+            viewModel.navigationManager.navigateToFromDrawer(Destination.LabLibrary)
         }
         val labItems =
             buildList {
@@ -414,12 +429,9 @@ fun NavDrawer(
                         },
                     )
                 }
-                libraries.firstOrNull()?.let { first ->
-                    add(
-                        LabNavItem("library", stringResource(R.string.library), LabIcons.Library, libraries.any { it.index == selectedIndex }) {
-                            viewModel.onClickDrawerItem(first.index, first.value)
-                        },
-                    )
+                if (libraries.isNotEmpty()) {
+                    val selected = selectedIndex == LIBRARY_INDEX || libraries.any { it.index == selectedIndex }
+                    add(LabNavItem("library", stringResource(R.string.library), LabIcons.Library, selected, openLibrary))
                 }
                 if (serviceState.nowPlayingEnabled) {
                     add(
@@ -429,6 +441,7 @@ fun NavDrawer(
                         },
                     )
                 }
+                add(LabNavItem("wake", wakeState.label(), LabIcons.Power, wakeState.waking) { wakeViewModel.wake(server.url) })
                 add(
                     LabNavItem("settings", stringResource(R.string.settings), LabIcons.Settings, false) {
                         viewModel.navigationManager.navigateTo(Destination.Settings(PreferenceScreenOption.BASIC))
@@ -445,9 +458,18 @@ fun NavDrawer(
                         .focusRestorer()
                         .focusGroup(),
             ) {
-                // One Library item in the rail: the libraries themselves are chips above the page
-                if (libraries.size > 1 && libraries.any { (it.value as ServerNavDrawerItem).destination == destination }) {
+                // One Library item in the rail: "All" shows a row for each library, the chips
+                // open one library in full (sort, filters, genres, suggestions)
+                val onLibraryPage = libraries.any { (it.value as ServerNavDrawerItem).destination == destination }
+                if (destination is Destination.LabLibrary || onLibraryPage) {
                     LabChipRow(modifier = Modifier.padding(start = 8.dp, top = 16.dp)) {
+                        item(key = "all") {
+                            LabChip(
+                                text = stringResource(R.string.lab_library_all),
+                                active = destination is Destination.LabLibrary,
+                                onClick = { if (destination !is Destination.LabLibrary) openLibrary() },
+                            )
+                        }
                         items(libraries, key = { it.value.id }) { library ->
                             LabChip(
                                 text = library.value.name(context),

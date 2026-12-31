@@ -28,6 +28,7 @@ import androidx.media3.session.MediaSession
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.size.Size
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
@@ -56,6 +57,7 @@ import com.github.damontecres.wholphin.services.RefreshRateService
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.subsync.SubtitleSyncService
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
@@ -68,6 +70,7 @@ import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.util.ExceptionHandler
+import com.github.damontecres.wholphin.util.LabSettings
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.PlaybackItemState
 import com.github.damontecres.wholphin.util.TrackActivityPlaybackListener
@@ -82,6 +85,12 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Date
+import java.util.UUID
+import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -90,6 +99,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -118,6 +128,7 @@ import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaystateCommand
 import org.jellyfin.sdk.model.api.PlaystateMessage
 import org.jellyfin.sdk.model.api.PlaystateRequest
+import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.TrickplayInfo
 import org.jellyfin.sdk.model.api.VideoRange
 import org.jellyfin.sdk.model.api.VideoRangeType
@@ -125,12 +136,6 @@ import org.jellyfin.sdk.model.extensions.inWholeTicks
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
-import java.util.Date
-import java.util.UUID
-import kotlin.math.roundToInt
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * This [ViewModel] is responsible for playing media including moving through playlists (including next up episodes)
@@ -157,6 +162,7 @@ class PlaybackViewModel
         private val imageUrlService: ImageUrlService,
         private val screensaverService: ScreensaverService,
         private val musicService: MusicService,
+        private val subtitleSyncService: SubtitleSyncService,
         @Assisted private val destination: Destination,
     ) : ViewModel(),
         Player.Listener,
@@ -198,6 +204,31 @@ class PlaybackViewModel
 
         val subtitleSearchState = MutableStateFlow(SubtitleSearchState())
 
+        /** Sahra: corrects the timing of text subtitles in ExoPlayer, which has no subtitle delay of its own */
+        val subtitleTiming =
+            SubtitleTimingController(
+                scope = viewModelScope,
+                service = subtitleSyncService,
+                position = { if (this::player.isInitialized) player.currentPosition else 0L },
+                showCues = { cues -> _state.update { it.copy(subtitleCues = cues) } },
+                restoreCues = { if (this::player.isInitialized) onCues(player.currentCues) },
+                onSynced = { timing, durationMs ->
+                    viewModelScope.launch(ExceptionHandler()) {
+                        val summary = subtitleTimingSummary(context, timing, durationMs)
+                        showToast(context, context.getString(R.string.lab_timing_done, summary))
+                    }
+                },
+            )
+
+        private fun followSubtitleTrack() {
+            viewModelScope.launch(ExceptionHandler()) {
+                state
+                    .map { it.currentPlayback?.let(::timedSubtitleTrack) }
+                    .distinctUntilChanged()
+                    .collect { subtitleTiming.onTrack(it, automatic = LabSettings.autoSubtitleSync) }
+            }
+        }
+
         val currentUserDto = serverRepository.currentUserDtoFlow
 
         @VisibleForTesting
@@ -212,6 +243,7 @@ class PlaybackViewModel
                     }
                     init()
                 }
+            followSubtitleTrack()
         }
 
         private fun disconnectPlayer() {
@@ -1412,7 +1444,7 @@ class PlaybackViewModel
         }
 
         override fun onCues(cueGroup: CueGroup) {
-            _state.update { it.copy(subtitleCues = cueGroup.cues) }
+            if (!subtitleTiming.state.value.active) _state.update { it.copy(subtitleCues = cueGroup.cues) }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -1760,3 +1792,18 @@ class PlaybackViewModel
             }
         }
     }
+
+/** The playing subtitle when its lines can be read as text from the server and shown by ExoPlayer */
+internal fun timedSubtitleTrack(playback: CurrentPlayback): SubtitleTrack? {
+    if (playback.backend != PlayerBackend.EXO_PLAYER || !playback.subtitleIndexEnabled) return null
+    val source = playback.mediaSourceInfo
+    val stream = source.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == playback.subtitleIndex }
+    if (stream == null || !stream.isTextSubtitleStream || stream.deliveryMethod == SubtitleDeliveryMethod.ENCODE) return null
+    return SubtitleTrack(
+        itemId = playback.itemId,
+        sourceId = source.id ?: return null,
+        index = stream.index,
+        external = stream.isExternal,
+        durationMs = source.runTimeTicks?.ticks?.inWholeMilliseconds ?: return null,
+    )
+}

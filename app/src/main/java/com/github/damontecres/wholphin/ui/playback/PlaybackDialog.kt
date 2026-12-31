@@ -28,6 +28,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -98,6 +99,11 @@ fun PlaybackDialog(
     onClickPlaybackDialogType: (PlaybackDialogType) -> Unit,
     onPlaybackActionClick: (PlaybackAction) -> Unit,
     onChangeSubtitleDelay: (Duration) -> Unit,
+    subtitleTiming: SubtitleTimingState,
+    subtitleTimingPosition: () -> Long,
+    onShiftSubtitles: (deltaMs: Long, everywhere: Boolean) -> Unit,
+    onSyncSubtitles: () -> Unit,
+    onResetSubtitleTiming: () -> Unit,
 ) {
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     // TODO, shouldn't this work out of the box?
@@ -131,6 +137,12 @@ fun PlaybackDialog(
                     onDismissRequest.invoke()
                     onPlaybackActionClick.invoke(PlaybackAction.SearchCaptions)
                 },
+                onSelectTiming =
+                    if (subtitleTiming.available) {
+                        { onClickPlaybackDialogType(PlaybackDialogType.SUBTITLE_DELAY) }
+                    } else {
+                        null
+                    },
                 gravity = rightGravity,
             )
         }
@@ -157,7 +169,19 @@ fun PlaybackDialog(
                             ),
                         )
                     }
-                    if (enableSubtitleDelay) {
+                    if (subtitleTiming.available) {
+                        add(
+                            BottomDialogItem(
+                                data = PlaybackDialogType.SUBTITLE_DELAY,
+                                headline = stringResource(R.string.lab_timing),
+                                supporting =
+                                    subtitleOffsetText(
+                                        LocalContext.current,
+                                        subtitleTiming.timing.offsetAt(subtitleTimingPosition()),
+                                    ),
+                            ),
+                        )
+                    } else if (enableSubtitleDelay) {
                         add(
                             BottomDialogItem(
                                 data = PlaybackDialogType.SUBTITLE_DELAY,
@@ -263,7 +287,23 @@ fun PlaybackDialog(
                 properties = DialogProperties(usePlatformDefaultWidth = false),
             ) {
                 val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
-                dialogWindowProvider?.window?.setDimAmount(0f)
+                dialogWindowProvider?.window?.let {
+                    it.setDimAmount(0f)
+                    // Leave the subtitles at the bottom in view
+                    if (subtitleTiming.available) it.setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+                }
+
+                if (subtitleTiming.available) {
+                    SubtitleTimingPanel(
+                        state = subtitleTiming,
+                        positionMs = subtitleTimingPosition,
+                        onShift = onShiftSubtitles,
+                        onSync = onSyncSubtitles,
+                        onReset = onResetSubtitleTiming,
+                        modifier = Modifier.padding(top = 24.dp),
+                    )
+                    return@Dialog
+                }
 
                 Box(
                     modifier =
@@ -317,6 +357,7 @@ fun SubtitleChoiceBottomDialog(
     gravity: Int,
     hasDownloadPermission: Boolean,
     currentChoice: Int? = null,
+    onSelectTiming: (() -> Unit)? = null,
 ) {
     val numberBefore = 2
     val initialChoice =
@@ -441,6 +482,18 @@ fun SubtitleChoiceBottomDialog(
                         interactionSource = interactionSource,
                         modifier = Modifier.focusRequester(choiceFocusRequesters[index]),
                     )
+                }
+                if (onSelectTiming != null) {
+                    item {
+                        HorizontalDivider()
+                        ListItem(
+                            selected = false,
+                            onClick = onSelectTiming,
+                            leadingContent = {},
+                            headlineContent = { Text(stringResource(R.string.lab_timing)) },
+                            supportingContent = {},
+                        )
+                    }
                 }
                 item {
                     HorizontalDivider()

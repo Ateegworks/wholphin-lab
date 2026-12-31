@@ -23,6 +23,10 @@ object LabSettings {
     @Volatile
     var loudLimit: Int = 0
 
+    /** Correct the timing of separate subtitle files on first play. */
+    @Volatile
+    var autoSubtitleSync: Boolean = true
+
     /** Any processing that needs decoded audio (so Dolby is decoded in the app). */
     val wantsProcessing: Boolean get() = voiceLevel > 0 || loudLimit > 0
 
@@ -30,6 +34,7 @@ object LabSettings {
         LabRatingFilter.enabled = !prefs.labShowLowRated
         hideOld = !prefs.labShowOld
         preferImax = !prefs.labNoImaxPreference
+        autoSubtitleSync = !prefs.labNoAutoSubtitleSync
         smartDownmix = !prefs.labNoSmartDownmix
         voiceLevel = prefs.labVoiceLevel.coerceIn(0, 10)
         loudLimit = prefs.labLoudLimit.coerceIn(0, 10)

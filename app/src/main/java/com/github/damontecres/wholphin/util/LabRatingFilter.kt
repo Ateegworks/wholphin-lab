@@ -2,9 +2,11 @@ package com.github.damontecres.wholphin.util
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -12,131 +14,48 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import timber.log.Timber
 
 /**
- * Wholphin Lab: hides movies and series rated under [MIN_RATING] (or without a
- * rating) from browse rows, by changing Jellyfin requests on their way out.
+ * Sahra: the "rated 6 and up" default for Discover and the home suggestions.
  *
- * - `/Items` queries limited to movies and/or series get `minCommunityRating`,
- *   so the server does the filtering and paging/counts stay right.
- * - `/Items/Latest` (recently added) has no such parameter, so its JSON array
- *   is filtered in place.
- *
- * Searches, favorites, specific ids and person (cast) pages are left alone.
+ * It never applies to your own Jellyfin library: everything there is shown,
+ * rated or not. On Jellyfin requests this only drops the titles you hid
+ * yourself ([LabHidden]) from browse rows and recently added. Searches,
+ * favorites, specific ids and person (cast) pages are left alone.
  */
 object LabRatingFilter : Interceptor {
     const val MIN_RATING = 6.0
 
+    /** Read by Discover and the home suggestions, not by [intercept] */
     @Volatile
     var enabled: Boolean = true
 
-    private val browseTypes = setOf("movie", "series")
-    private val skipParams = setOf("searchterm", "ids", "isfavorite", "personids", "person", "mincommunityrating")
+    private val skipParams = setOf("searchterm", "ids", "isfavorite", "personids", "person")
     private val json = Json { ignoreUnknownKeys = true }
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (request.method != "GET") return chain.proceed(request)
-        if (!enabled) return hiddenOnly(chain)
+        if (request.method != "GET" || LabHidden.keys.value.isEmpty()) return chain.proceed(request)
         val url = request.url
         val segments = url.pathSegments.filter { it.isNotEmpty() }.map { it.lowercase() }
         val last = segments.lastOrNull() ?: return chain.proceed(request)
-        val paramNames = url.queryParameterNames.map { it.lowercase() }.toSet()
-        if (paramNames.any { it in skipParams }) return chain.proceed(request)
-
-        val types =
-            url.queryParameterNames
-                .filter { it.equals("includeItemTypes", ignoreCase = true) }
-                .flatMap { url.queryParameterValues(it) }
-                .filterNotNull()
-                .flatMap { it.split(',') }
-                .map { it.trim().lowercase() }
-                .filter { it.isNotEmpty() }
-
+        if (url.queryParameterNames.any { it.lowercase() in skipParams }) return chain.proceed(request)
         return when {
-            // Series (anime especially) often have no rating in Jellyfin: keep unrated
-            // series, drop only those rated under 6, in the response itself
-            last == "items" && types.isNotEmpty() && types.all { it in browseTypes } && "series" in types -> {
-                filterHiddenItems(filterRatedItems(chain.proceed(request)))
-            }
-
-            last == "items" && types.isNotEmpty() && types.all { it in browseTypes } -> {
-                val newUrl =
-                    url
-                        .newBuilder()
-                        .addQueryParameter("minCommunityRating", MIN_RATING.toString())
-                        .build()
-                filterHiddenItems(chain.proceed(request.newBuilder().url(newUrl).build()))
-            }
-
-            last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> {
-                filterLatest(chain.proceed(request))
-            }
-
-            else -> {
-                chain.proceed(request)
-            }
-        }
-    }
-
-    /** Rating filter off: still drop titles you hid (browse + recently added). */
-    private fun hiddenOnly(chain: Interceptor.Chain): Response {
-        val request = chain.request()
-        if (LabHidden.keys.value.isEmpty()) return chain.proceed(request)
-        val url = request.url
-        val segments = url.pathSegments.filter { it.isNotEmpty() }.map { it.lowercase() }
-        val last = segments.lastOrNull() ?: return chain.proceed(request)
-        val paramNames = url.queryParameterNames.map { it.lowercase() }.toSet()
-        if (paramNames.any { it in skipParams }) return chain.proceed(request)
-        return when {
-            last == "items" && segments.size <= 3 -> filterHiddenItems(chain.proceed(request))
-            last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> filterLatest(chain.proceed(request), ratingCheck = false)
+            last == "items" && segments.size <= 3 -> filterBody(chain.proceed(request), ::withoutHiddenItems)
+            last == "latest" && segments.getOrNull(segments.size - 2) == "items" -> filterBody(chain.proceed(request), ::withoutHiddenLatest)
             else -> chain.proceed(request)
         }
     }
 
-    /** Drops movies/series rated under 6 (unrated movies too; unrated series are kept). */
-    private fun filterRatedItems(response: Response): Response {
+    /** [transform] returns null to leave the response as it is. */
+    private fun filterBody(
+        response: Response,
+        transform: (JsonElement) -> JsonElement?,
+    ): Response {
         if (!response.isSuccessful) return response
         val contentType = response.body.contentType()
         val text = response.body.string()
         val filtered =
             try {
-                val obj = json.parseToJsonElement(text) as? JsonObject
-                val items = obj?.get("Items") as? JsonArray
-                if (obj == null || items == null) {
-                    null
-                } else {
-                    val kept =
-                        items.filter { el ->
-                            val o = el as? JsonObject ?: return@filter true
-                            val type = o["Type"]?.jsonPrimitive?.contentOrNull?.lowercase()
-                            if (type !in browseTypes) return@filter true
-                            val rating = o["CommunityRating"]?.jsonPrimitive?.doubleOrNull
-                            if (rating == null) type == "series" else rating >= MIN_RATING
-                        }
-                    if (kept.size == items.size) null else JsonObject(obj + ("Items" to JsonArray(kept))).toString()
-                }
-            } catch (ex: Exception) {
-                Timber.w(ex, "LabRatingFilter: could not filter rated items")
-                null
-            }
-        return response.newBuilder().body((filtered ?: text).toResponseBody(contentType)).build()
-    }
-
-    /** Removes hidden titles from an /Items result ({"Items": [...]}). */
-    private fun filterHiddenItems(response: Response): Response {
-        if (!response.isSuccessful || LabHidden.keys.value.isEmpty()) return response
-        val contentType = response.body.contentType()
-        val text = response.body.string()
-        val filtered =
-            try {
-                val obj = json.parseToJsonElement(text) as? JsonObject
-                val items = obj?.get("Items") as? JsonArray
-                if (obj == null || items == null) {
-                    null
-                } else {
-                    val kept = items.filterNot { el -> LabHidden.isHiddenJellyfinId((el as? JsonObject)?.get("Id")?.jsonPrimitive?.contentOrNull) }
-                    if (kept.size == items.size) null else JsonObject(obj + ("Items" to JsonArray(kept))).toString()
-                }
+                transform(json.parseToJsonElement(text))?.toString()
             } catch (ex: Exception) {
                 Timber.w(ex, "LabRatingFilter: could not filter hidden items")
                 null
@@ -144,30 +63,22 @@ object LabRatingFilter : Interceptor {
         return response.newBuilder().body((filtered ?: text).toResponseBody(contentType)).build()
     }
 
-    private fun filterLatest(
-        response: Response,
-        ratingCheck: Boolean = true,
-    ): Response {
-        if (!response.isSuccessful) return response
-        val contentType = response.body.contentType()
-        val text = response.body.string()
-        val filtered =
-            try {
-                val array = json.parseToJsonElement(text) as? JsonArray
-                array
-                    ?.filter { el ->
-                        val obj = el as? JsonObject ?: return@filter true
-                        if (LabHidden.isHiddenJellyfinId(obj["Id"]?.jsonPrimitive?.contentOrNull)) return@filter false
-                        if (!ratingCheck) return@filter true
-                        val type = obj["Type"]?.jsonPrimitive?.contentOrNull?.lowercase()
-                        if (type !in browseTypes) return@filter true
-                        val rating = obj["CommunityRating"]?.jsonPrimitive?.doubleOrNull
-                        if (rating == null) type == "series" else rating >= MIN_RATING
-                    }?.let { JsonArray(it).toString() }
-            } catch (ex: Exception) {
-                Timber.w(ex, "LabRatingFilter: could not filter latest items")
-                null
-            }
-        return response.newBuilder().body((filtered ?: text).toResponseBody(contentType)).build()
+    private fun isHidden(element: JsonElement): Boolean = LabHidden.isHiddenJellyfinId((element as? JsonObject)?.get("Id")?.jsonPrimitive?.contentOrNull)
+
+    /** /Items: {"Items": [...], "TotalRecordCount": n} */
+    private fun withoutHiddenItems(body: JsonElement): JsonElement? {
+        val obj = body as? JsonObject ?: return null
+        val items = obj["Items"] as? JsonArray ?: return null
+        val kept = items.filterNot(::isHidden)
+        if (kept.size == items.size) return null
+        val changed = mutableMapOf<String, JsonElement>("Items" to JsonArray(kept))
+        // Everything came in one page: keep the count right, or the row ends in empty cards
+        if (obj["TotalRecordCount"]?.jsonPrimitive?.intOrNull == items.size) {
+            changed["TotalRecordCount"] = JsonPrimitive(kept.size)
+        }
+        return JsonObject(obj + changed)
     }
+
+    /** /Items/Latest: [...] */
+    private fun withoutHiddenLatest(body: JsonElement): JsonElement? = (body as? JsonArray)?.let { JsonArray(it.filterNot(::isHidden)) }
 }

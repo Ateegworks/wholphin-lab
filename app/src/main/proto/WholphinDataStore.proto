@@ -277,4 +277,6 @@ message AppPreferences {
   // Wholphin Lab: loud-sound limit 0-10 (0 = off)
   int32 lab_loud_limit = 21;
   bool lab_show_old = 22;
+  // Sahra: false (default) = correct subtitle timing automatically
+  bool lab_no_auto_subtitle_sync = 30;
 }
