@@ -101,6 +101,7 @@ fun PreferencesContent(
     updateVM: UpdateViewModel = hiltViewModel(),
     seerrVm: SwitchSeerrViewModel = hiltViewModel(),
     onFocus: (Int, Int) -> Unit = { _, _ -> },
+    onFocusPreference: (AppPreference<*, *>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -331,6 +332,7 @@ fun PreferencesContent(
                                     focusedIndex = Pair(groupIndex, prefIndex)
                                     if (movementSounds) playOnClickSound(context)
                                     onFocus.invoke(groupIndex, prefIndex)
+                                    onFocusPreference.invoke(pref)
                                 }
                             }
                             when (pref) {
@@ -648,6 +650,8 @@ fun PreferencesContent(
                                         },
                                         summaryOn = pref.summaryOn?.let { stringResource(pref.summaryOn) },
                                         summaryOff = pref.summaryOff?.let { stringResource(pref.summaryOff) },
+                                        interactionSource = interactionSource,
+                                        modifier = focusModifier,
                                     )
                                     if (showConfirm) {
                                         ConfirmDialog(
@@ -801,9 +805,14 @@ fun PreferencesPage(
     preferenceScreenOption: PreferenceScreenOption,
     modifier: Modifier = Modifier,
 ) {
+    var focusedPreference by remember { mutableStateOf<AppPreference<*, *>?>(null) }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.background),
     ) {
+        SettingHelp(
+            preference = focusedPreference,
+            modifier = Modifier.fillMaxWidth(.6f).align(Alignment.CenterStart),
+        )
         when (preferenceScreenOption) {
             PreferenceScreenOption.BASIC,
             PreferenceScreenOption.ADVANCED,
@@ -821,6 +830,7 @@ fun PreferencesPage(
                         .fillMaxWidth(.4f)
                         .fillMaxHeight()
                         .align(Alignment.TopEnd),
+                    onFocusPreference = { focusedPreference = it },
                 )
             }
         }

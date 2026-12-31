@@ -38,6 +38,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
@@ -60,6 +61,8 @@ import com.github.damontecres.wholphin.ui.lab.LabMenuOptions
 import com.github.damontecres.wholphin.ui.lab.LabRail
 import com.github.damontecres.wholphin.ui.lab.LabResultCount
 import com.github.damontecres.wholphin.ui.lab.LabWhere
+import com.github.damontecres.wholphin.ui.preferences.ComposablePreference
+import com.github.damontecres.wholphin.ui.preferences.SettingHelp
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.every
 import io.mockk.mockk
@@ -323,6 +326,27 @@ class LabScreenshots {
         rule.waitForIdle()
         rule.onNode(isFocused() and hasAnySibling(hasText("Hunter x Hunter"))).assertExists()
         save("10-library-anime", focused = false)
+    }
+
+    @Test
+    fun settingHelp() {
+        show(null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingHelp(AppPreference.HideLowRated, Modifier.weight(.6f))
+                Column(Modifier.weight(.4f).fillMaxHeight().background(LabColors.Surface1).padding(16.dp)) {
+                    listOf(AppPreference.HideLowRated, AppPreference.HideOld, AppPreference.PreferImax, AppPreference.SmartDownmix).forEachIndexed { index, setting ->
+                        ComposablePreference(
+                            preference = setting,
+                            value = true,
+                            onValueChange = {},
+                            onNavigate = {},
+                            modifier = if (index == 0) Modifier.focusRequester(focus) else Modifier,
+                        )
+                    }
+                }
+            }
+        }
+        save("11-setting-help")
     }
 
     private fun libraryItem(

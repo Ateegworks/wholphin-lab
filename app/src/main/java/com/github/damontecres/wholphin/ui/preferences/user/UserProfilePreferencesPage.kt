@@ -54,6 +54,7 @@ import com.github.damontecres.wholphin.ui.preferences.ChoicePreference
 import com.github.damontecres.wholphin.ui.preferences.ClickPreference
 import com.github.damontecres.wholphin.ui.preferences.ComposablePreference
 import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
+import com.github.damontecres.wholphin.ui.preferences.SettingHelp
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
 import timber.log.Timber
@@ -65,14 +66,20 @@ import timber.log.Timber
  */
 @Composable
 fun UserProfilePreferencesPage(modifier: Modifier = Modifier) {
+    var focusedPreference by remember { mutableStateOf<AppPreference<*, *>?>(null) }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.background),
     ) {
+        SettingHelp(
+            preference = focusedPreference,
+            modifier = Modifier.fillMaxWidth(.6f).align(Alignment.CenterStart),
+        )
         UserProfilePreferencesContent(
             Modifier
                 .fillMaxWidth(.4f)
                 .fillMaxHeight()
                 .align(Alignment.TopEnd),
+            onFocusPreference = { focusedPreference = it },
         )
     }
 }
@@ -82,6 +89,7 @@ fun UserProfilePreferencesContent(
     modifier: Modifier = Modifier,
     viewModel: UserPreferencesViewModel = hiltViewModel(),
     onFocus: (Int, Int) -> Unit = { _, _ -> },
+    onFocusPreference: (AppPreference<*, *>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
@@ -167,6 +175,7 @@ fun UserProfilePreferencesContent(
                                 if (focused) {
                                     focusedIndex = Pair(groupIndex, prefIndex)
                                     onFocus.invoke(groupIndex, prefIndex)
+                                    onFocusPreference.invoke(pref)
                                 }
                             }
                             when (pref) {

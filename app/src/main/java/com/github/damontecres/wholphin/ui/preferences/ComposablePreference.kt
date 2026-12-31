@@ -223,6 +223,8 @@ fun <T> ComposablePreference(
                 subtitleDisplay = { index, _ ->
                     subtitles?.getOrNull(index)?.let { Text(it) }
                 },
+                interactionSource = interactionSource,
+                modifier = modifier,
             )
         }
 
