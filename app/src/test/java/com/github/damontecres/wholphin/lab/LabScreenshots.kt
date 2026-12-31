@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -33,7 +34,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.DialogPopupContent
 import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
@@ -46,12 +50,18 @@ import com.github.damontecres.wholphin.ui.lab.LabDiscoverFilters
 import com.github.damontecres.wholphin.ui.lab.LabDiscoverQuery
 import com.github.damontecres.wholphin.ui.lab.LabGenre
 import com.github.damontecres.wholphin.ui.lab.LabHero
+import com.github.damontecres.wholphin.ui.lab.LabLibraryRowState
+import com.github.damontecres.wholphin.ui.lab.LabLibraryRows
 import com.github.damontecres.wholphin.ui.lab.LabMenuOption
 import com.github.damontecres.wholphin.ui.lab.LabMenuOptions
 import com.github.damontecres.wholphin.ui.lab.LabRail
 import com.github.damontecres.wholphin.ui.lab.LabResultCount
 import com.github.damontecres.wholphin.ui.lab.LabWhere
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import io.mockk.every
+import io.mockk.mockk
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +70,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
+import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -271,6 +282,48 @@ class LabScreenshots {
         }
         save("08-search")
     }
+
+    /** The real Library page: a row for each library, unrated titles included. */
+    @Test
+    fun library() {
+        val movies =
+            listOf("My own video" to null, "The Green Mile" to 8.6f, "Interstellar" to 8.7f, "Low rated film" to 4.2f, "Dune" to 8.0f, "Heat" to 8.3f, "Severance" to 7.9f)
+        val rows =
+            listOf(
+                LabLibraryRowState(UUID.randomUUID(), "Movies", movies.map { (name, rating) -> libraryItem(name, rating, BaseItemKind.MOVIE) }),
+                LabLibraryRowState(UUID.randomUUID(), "Shows", listOf(libraryItem("Severance", 8.7f, BaseItemKind.SERIES), libraryItem("Dark", 8.7f, BaseItemKind.SERIES))),
+                LabLibraryRowState(UUID.randomUUID(), "Anime", listOf(libraryItem("Hunter x Hunter", null, BaseItemKind.SERIES))),
+            )
+        val images = mockk<ImageUrlService>(relaxed = true)
+        every { images.getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } returns null
+        show("Library") {
+            CompositionLocalProvider(LocalImageUrlService provides images) {
+                Column {
+                    LabChipRow(modifier = Modifier.padding(start = 8.dp, top = 16.dp)) {
+                        items(listOf("All", "Movies", "Shows", "Anime")) { LabChip(it, {}, active = it == "All") }
+                    }
+                    LabLibraryRows(rows = rows, onClickItem = {}, onLongClickItem = { _, _ -> })
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Movies  ·  7").assertExists()
+        rule.onNodeWithText("Shows  ·  2").assertExists()
+        rule.onNodeWithText("My own video").assertExists()
+        save("09-library", focused = false)
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        rule.waitForIdle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Hunter x Hunter").assertExists()
+        save("10-library-anime", focused = false)
+    }
+
+    private fun libraryItem(
+        name: String,
+        rating: Float?,
+        type: BaseItemKind,
+    ) = BaseItem(BaseItemDto(id = UUID.randomUUID(), name = name, type = type, communityRating = rating, productionYear = 2014))
 
     /** Left from the page opens the rail on the current page; Right returns to where you were. */
     @Test

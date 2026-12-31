@@ -61,6 +61,10 @@ class LabDownmixProcessor : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        // The player asks for output before any audio is queued, passing the shared empty
+        // buffer. replaceOutputBuffer(0) can return that same buffer, and copying a buffer
+        // into itself throws, which stopped playback of stereo tracks.
+        if (!inputBuffer.hasRemaining()) return
         val float = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val bps = if (float) 4 else 2
         val inCh = inputAudioFormat.channelCount

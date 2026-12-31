@@ -145,6 +145,10 @@ sealed class Destination(
     @Serializable
     data object Favorites : Destination(false)
 
+    /** Sahra: every video library on one page */
+    @Serializable
+    data object LabLibrary : Destination(false)
+
     @Serializable
     data object Discover : Destination(false)
 

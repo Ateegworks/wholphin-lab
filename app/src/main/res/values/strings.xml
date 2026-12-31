@@ -990,8 +990,10 @@
     <string name="lab_theme">Sahra</string>
     <string name="lab_browse">Browse (Sahra)</string>
     <string name="lab_hide_low_rated">Hide titles rated under 6</string>
-    <string name="lab_hide_low_rated_on">Movies and series rated under 6 or without a rating are hidden from home and library rows. Search still shows everything.</string>
-    <string name="lab_hide_low_rated_off">All titles are shown</string>
+    <string name="lab_hide_low_rated_on">Discover and the home suggestions start at rating 6. Your own library always shows everything.</string>
+    <string name="lab_hide_low_rated_off">Discover and the home suggestions show every rating</string>
+    <string name="lab_library_all">All</string>
+    <string name="lab_library_empty">No films or series in your library yet</string>
     <string name="lab_prefer_imax">Prefer IMAX version</string>
     <string name="lab_prefer_imax_on">Plays the IMAX version automatically when a title has one</string>
     <string name="lab_audio">Audio (Sahra)</string>

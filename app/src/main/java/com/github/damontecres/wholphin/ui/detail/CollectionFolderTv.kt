@@ -50,10 +50,11 @@ fun CollectionFolderTv(
     val tabs =
         remember {
             listOf(
-                TabDetails(R.string.recommended),
                 TabDetails(R.string.library),
                 TabDetails(R.string.genres),
                 TabDetails(R.string.studios),
+                // Sahra: a library opens on its titles; suggestions are the last tab
+                TabDetails(R.string.recommended),
             )
         }
     val onClickItem =
@@ -66,14 +67,15 @@ fun CollectionFolderTv(
     var showHeader by rememberSaveable { mutableStateOf(true) }
 
     TabbedPage(
-        itemId = destination.itemId.toString(),
+        // New key: the tab order changed, so an older remembered tab would open the wrong one
+        itemId = "${destination.itemId}_lab",
         tabs = tabs,
         modifier = modifier,
         showTabs = showHeader,
     ) { tabIndex, tabDetails ->
         when (tabIndex) {
             // Recommended
-            0 -> {
+            3 -> {
                 RecommendedTvShow(
                     preferences = preferences,
                     parentId = destination.itemId,
@@ -88,7 +90,7 @@ fun CollectionFolderTv(
             }
 
             // Library
-            1 -> {
+            0 -> {
                 CollectionFolderView(
                     preferences = preferences,
                     itemId = destination.itemId,
@@ -118,7 +120,7 @@ fun CollectionFolderTv(
             }
 
             // Genres
-            2 -> {
+            1 -> {
                 GenreCardGrid(
                     itemId = destination.itemId,
                     includeItemTypes = listOf(BaseItemKind.SERIES),
@@ -131,7 +133,7 @@ fun CollectionFolderTv(
             }
 
             // Studios
-            3 -> {
+            2 -> {
                 StudioCardGrid(
                     itemId = destination.itemId,
                     includeItemTypes = listOf(BaseItemKind.SERIES),

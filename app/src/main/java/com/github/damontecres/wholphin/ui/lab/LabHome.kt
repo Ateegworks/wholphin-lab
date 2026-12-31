@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,10 +82,10 @@ data class LabHeroPick(
 private const val HERO_KEY = "hero"
 
 /** Row title, gap and room for the focus ring: what must stay visible above a focused card */
-private val rowHeaderSpace = 45.dp
+internal val rowHeaderSpace = 45.dp
 
 @OptIn(ExperimentalFoundationApi::class)
-private class LabHomeBringIntoViewSpec(
+internal class LabHomeBringIntoViewSpec(
     private val spaceAbovePx: Float,
     private val heroFocused: () -> Boolean,
 ) : BringIntoViewSpec {
@@ -149,6 +150,8 @@ fun LabHomeContent(
     val heroFocused = focusKey == HERO_KEY
     val currentHeroFocused by rememberUpdatedState(heroFocused)
     LaunchedEffect(heroFocused) { onDimBackdrop(!heroFocused) }
+    // Only home dims the artwork; the title page opened from a row shows it in full
+    DisposableEffect(Unit) { onDispose { onDimBackdrop(false) } }
     LaunchedEffect(heroFocused, pick) {
         if (heroFocused) {
             pick?.library?.let(onUpdateBackdrop)

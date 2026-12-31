@@ -23,6 +23,7 @@ import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderTv
 import com.github.damontecres.wholphin.ui.detail.DebugPage
+import com.github.damontecres.wholphin.ui.lab.LabLibraryPage
 import com.github.damontecres.wholphin.ui.lab.LabMyListPage
 import com.github.damontecres.wholphin.ui.detail.HomeRowGrid
 import com.github.damontecres.wholphin.ui.detail.PersonPage
@@ -345,6 +346,14 @@ fun DestinationContent(
         Destination.Favorites -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
             LabMyListPage(
+                preferences = preferences,
+                modifier = modifier,
+            )
+        }
+
+        Destination.LabLibrary -> {
+            LaunchedEffect(Unit) { onClearBackdrop.invoke() }
+            LabLibraryPage(
                 preferences = preferences,
                 modifier = modifier,
             )
