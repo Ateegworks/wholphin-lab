@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -68,6 +67,7 @@ import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.TextButton
 import com.github.damontecres.wholphin.ui.dimAndBlur
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.ui.lab.LabWakeButton
 import com.github.damontecres.wholphin.ui.rememberInt
 import com.github.damontecres.wholphin.ui.serverSupportedMessage
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -211,14 +211,19 @@ private fun SwitchServerContentInternal(
                     }
                 }
             }
-            // Non-focusable spacer to mirror the space occupied by the "Switch Servers" button
-            Spacer(
+            // Same space as the "Switch Servers" button on the Select User screen
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(56.dp),
-                // approximate TV button height
-            )
+            ) {
+                // Never takes focus by itself, so the PC only wakes on a deliberate press
+                state.servers
+                    .firstOrNull { it.status is ServerConnectionStatus.Error }
+                    ?.let { LabWakeButton(it.server.url, hiltViewModel()) }
+            }
         }
 
         val errorMessage =

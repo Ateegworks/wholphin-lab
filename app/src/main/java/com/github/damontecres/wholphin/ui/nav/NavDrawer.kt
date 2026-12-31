@@ -8,6 +8,9 @@ import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabDimens
 import com.github.damontecres.wholphin.ui.lab.LabIcons
 import com.github.damontecres.wholphin.ui.lab.LabRail
+import com.github.damontecres.wholphin.ui.lab.LabWakeAddressDialog
+import com.github.damontecres.wholphin.ui.lab.LabWakeViewModel
+import com.github.damontecres.wholphin.ui.lab.label
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.focus.focusRestorer
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -366,6 +369,10 @@ fun NavDrawer(
         val contentFocus = remember { FocusRequester() }
         var railHasFocus by remember { mutableStateOf(false) }
         val showRail = destination.labShowsRail
+        val wakeViewModel: LabWakeViewModel = hiltViewModel()
+        val wakeState by wakeViewModel.state.collectAsState()
+        LaunchedEffect(server.url) { wakeViewModel.learnAddress(server.url) }
+        LabWakeAddressDialog(wakeViewModel)
 
         // Libraries and extras, in the drawer's index order (visible items, then "more")
         val all = serviceState.items + serviceState.moreItems
@@ -434,6 +441,7 @@ fun NavDrawer(
                         },
                     )
                 }
+                add(LabNavItem("wake", wakeState.label(), LabIcons.Power, wakeState.waking) { wakeViewModel.wake(server.url) })
                 add(
                     LabNavItem("settings", stringResource(R.string.settings), LabIcons.Settings, false) {
                         viewModel.navigationManager.navigateTo(Destination.Settings(PreferenceScreenOption.BASIC))
