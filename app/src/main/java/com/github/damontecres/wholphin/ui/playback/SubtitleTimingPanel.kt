@@ -116,21 +116,28 @@ fun SubtitleTimingPanel(
             LabButton(stringResource(R.string.reset), onReset)
         }
         Text(
-            text =
-                when (state.status) {
-                    SubtitleSyncStatus.LOADING -> stringResource(R.string.lab_timing_loading)
-                    SubtitleSyncStatus.LISTENING -> stringResource(R.string.lab_timing_listening, (state.progress * 100).toInt())
-                    SubtitleSyncStatus.SYNCED -> stringResource(R.string.lab_timing_synced)
-                    SubtitleSyncStatus.ALREADY_IN_SYNC -> stringResource(R.string.lab_timing_in_sync)
-                    SubtitleSyncStatus.NO_MATCH -> stringResource(R.string.lab_timing_no_match)
-                    SubtitleSyncStatus.FAILED -> stringResource(R.string.lab_timing_failed)
-                    SubtitleSyncStatus.IDLE ->
-                        stringResource(if (everywhere) R.string.lab_timing_everywhere_help else R.string.lab_timing_this_part_help)
-                },
-            color = LabColors.TextSoft,
+            text = stringResource(if (everywhere) R.string.lab_timing_everywhere_help else R.string.lab_timing_this_part_help),
+            color = LabColors.TextMuted,
             fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 620.dp),
         )
+        val status =
+            when (state.status) {
+                SubtitleSyncStatus.LOADING -> stringResource(R.string.lab_timing_loading)
+                SubtitleSyncStatus.LISTENING -> stringResource(R.string.lab_timing_listening, (state.progress * 100).toInt())
+                SubtitleSyncStatus.SYNCED -> stringResource(R.string.lab_timing_synced)
+                SubtitleSyncStatus.ALREADY_IN_SYNC -> stringResource(R.string.lab_timing_in_sync)
+                SubtitleSyncStatus.NO_MATCH -> stringResource(R.string.lab_timing_no_match)
+                SubtitleSyncStatus.FAILED -> stringResource(R.string.lab_timing_failed)
+                SubtitleSyncStatus.IDLE -> null
+            }
+        if (status != null) {
+            Text(
+                text = status,
+                color = LabColors.AccentSoft,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 620.dp),
+            )
+        }
     }
 }
