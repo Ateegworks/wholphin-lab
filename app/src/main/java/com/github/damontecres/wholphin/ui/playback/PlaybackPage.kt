@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.children
+import androidx.core.view.isVisible
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.util.UnstableApi
@@ -160,6 +161,7 @@ fun PlaybackPageContent(
 ) {
     val state by viewModel.state.collectAsState()
     val subtitleSearchState by viewModel.subtitleSearchState.collectAsState()
+    val subtitleTiming by viewModel.subtitleTiming.state.collectAsState()
     val player = playerInstance.player
     val playerBackend = playerInstance.backend
 
@@ -566,6 +568,8 @@ fun PlaybackPageContent(
                     }
                     subtitleView.children.firstOrNull { it is AssSubtitleView }?.let {
                         (it as? AssSubtitleView)?.apply {
+                            // It draws at the original times
+                            isVisible = !subtitleTiming.active
                             val resized =
                                 layoutParams.let { it.width != playerSurfaceSize.width || it.height != playerSurfaceSize.height }
 
@@ -785,6 +789,11 @@ fun PlaybackPageContent(
             onPlaybackActionClick = onPlaybackActionClick,
             onChangeSubtitleDelay = { viewModel.updateSubtitleDelay(it) },
             enableSubtitleDelay = player is MpvPlayer,
+            subtitleTiming = subtitleTiming,
+            subtitleTimingPosition = { player.currentPosition },
+            onShiftSubtitles = viewModel.subtitleTiming::shift,
+            onSyncSubtitles = viewModel.subtitleTiming::startSync,
+            onResetSubtitleTiming = viewModel.subtitleTiming::reset,
             enableVideoScale = player !is MpvPlayer,
         )
     }

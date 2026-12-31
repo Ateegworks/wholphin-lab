@@ -660,6 +660,18 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.disabled,
             )
 
+        val AutoSubtitleSync =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.lab_auto_subtitle_sync,
+                defaultValue = true,
+                getter = { !it.labNoAutoSubtitleSync },
+                setter = { prefs, value ->
+                    prefs.update { labNoAutoSubtitleSync = !value }
+                },
+                summaryOn = R.string.lab_auto_subtitle_sync_on,
+                summaryOff = R.string.lab_auto_subtitle_sync_off,
+            )
+
         val VoiceLevel =
             AppSliderPreference<AppPreferences>(
                 title = R.string.lab_voice_level,
@@ -1252,6 +1264,10 @@ val basicPreferences =
         PreferenceGroup(
             title = R.string.lab_audio,
             preferences = listOf(AppPreference.VoiceLevel, AppPreference.LoudLimit, AppPreference.SmartDownmix),
+        ),
+        PreferenceGroup(
+            title = R.string.lab_subtitles,
+            preferences = listOf(AppPreference.AutoSubtitleSync),
         ),
         PreferenceGroup(
             title = R.string.ui_interface,

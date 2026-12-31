@@ -101,4 +101,5 @@
     <string name="help_preferred_audio_language">The audio language picked first when a title has several. It applies to this user on this TV.</string>
     <string name="help_preferred_subtitle_language">The subtitle language picked first when a title has several. It applies to this user on this TV.</string>
     <string name="help_subtitle_mode">When subtitles turn on by themselves. Always shows them on everything, Smart when the audio is in another language, Only Forced for foreign lines only, None never.</string>
+    <string name="help_lab_auto_subtitle_sync">The first time you play a video with a separate subtitle file, the app listens to short samples across the whole video and corrects the timing from start to end, even when it drifts. The result is saved. It uses your computer for a few seconds and changes no files. If the subtitles belong to another version, nothing is changed. You can also adjust the timing by hand from the subtitles menu while watching.</string>
 </resources>

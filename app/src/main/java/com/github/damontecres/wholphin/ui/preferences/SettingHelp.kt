@@ -31,6 +31,7 @@ private val settingHelp: Map<Int, Int> =
         R.string.lab_voice_level to R.string.help_lab_voice_level,
         R.string.lab_loud_limit to R.string.help_lab_loud_limit,
         R.string.lab_smart_downmix to R.string.help_lab_smart_downmix,
+        R.string.lab_auto_subtitle_sync to R.string.help_lab_auto_subtitle_sync,
         R.string.sign_in_auto to R.string.help_sign_in_auto,
         R.string.remember_selected_tab to R.string.help_remember_selected_tab,
         R.string.play_theme_music to R.string.help_play_theme_music,

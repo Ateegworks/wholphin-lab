@@ -61,6 +61,11 @@ import com.github.damontecres.wholphin.ui.lab.LabMenuOptions
 import com.github.damontecres.wholphin.ui.lab.LabRail
 import com.github.damontecres.wholphin.ui.lab.LabResultCount
 import com.github.damontecres.wholphin.ui.lab.LabWhere
+import com.github.damontecres.wholphin.services.subsync.SubtitleTiming
+import com.github.damontecres.wholphin.services.subsync.TimingPoint
+import com.github.damontecres.wholphin.ui.playback.SubtitleSyncStatus
+import com.github.damontecres.wholphin.ui.playback.SubtitleTimingPanel
+import com.github.damontecres.wholphin.ui.playback.SubtitleTimingState
 import com.github.damontecres.wholphin.ui.preferences.ComposablePreference
 import com.github.damontecres.wholphin.ui.preferences.SettingHelp
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -347,6 +352,28 @@ class LabScreenshots {
             }
         }
         save("11-setting-help")
+    }
+
+    @Test
+    fun subtitleTiming() {
+        show(null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                SubtitleTimingPanel(
+                    state =
+                        SubtitleTimingState(
+                            available = true,
+                            timing = SubtitleTiming(listOf(TimingPoint(0, 2_230), TimingPoint(6_000_000, -4_080))),
+                            status = SubtitleSyncStatus.SYNCED,
+                        ),
+                    positionMs = { 600_000 },
+                    onShift = { _, _ -> },
+                    onSync = {},
+                    onReset = {},
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+            }
+        }
+        save("12-subtitle-timing", focused = false)
     }
 
     private fun libraryItem(
