@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -306,7 +309,10 @@ class LabScreenshots {
                 }
             }
         }
+        // The page takes focus by itself once its rows are laid out
+        rule.mainClock.advanceTimeBy(1_500)
         rule.waitForIdle()
+        rule.onNode(isFocused() and hasAnySibling(hasText("My own video"))).assertExists()
         rule.onNodeWithText("Movies  ·  7").assertExists()
         rule.onNodeWithText("Shows  ·  2").assertExists()
         rule.onNodeWithText("My own video").assertExists()
@@ -315,7 +321,7 @@ class LabScreenshots {
         rule.waitForIdle()
         rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
-        rule.onNodeWithText("Hunter x Hunter").assertExists()
+        rule.onNode(isFocused() and hasAnySibling(hasText("Hunter x Hunter"))).assertExists()
         save("10-library-anime", focused = false)
     }
 
