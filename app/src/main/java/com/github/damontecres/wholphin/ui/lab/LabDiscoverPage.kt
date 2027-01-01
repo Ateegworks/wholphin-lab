@@ -1,20 +1,29 @@
 package com.github.damontecres.wholphin.ui.lab
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,6 +33,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
@@ -38,6 +48,7 @@ import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.detail.CardGrid
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestHandler
@@ -49,6 +60,7 @@ import com.github.damontecres.wholphin.util.UpcomingTvRequestHandler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -69,6 +81,13 @@ data class LabDiscoverPageState(
     val query: LabDiscoverQuery = LabDiscoverQuery(),
     val results: DataLoadingState<List<DiscoverItem?>> = DataLoadingState.Pending,
     val services: List<LabWhere> = listOf(LabWhere.AppleTv, LabWhere.Osn),
+    /** The name search on this page, or null while browsing */
+    val search: LabDiscoverSearch? = null,
+)
+
+data class LabDiscoverSearch(
+    val text: String,
+    val results: DataLoadingState<LabNameResults>,
 )
 
 @HiltViewModel
@@ -80,6 +99,7 @@ class LabDiscoverPageViewModel
         private val api: ApiClient,
         private val serverRepository: ServerRepository,
         private val imageUrlService: ImageUrlService,
+        private val nameSearch: LabNameSearch,
         val navigationManager: NavigationManager,
     ) : ViewModel() {
         val state = MutableStateFlow(LabDiscoverPageState(query = defaultQuery()))
@@ -117,6 +137,34 @@ class LabDiscoverPageViewModel
         }
 
         fun reset() = change(defaultQuery())
+
+        private var searchJob: Job? = null
+
+        /** Searches by title, person or studio; blank text goes back to browsing. */
+        fun search(text: String) {
+            val query = text.trim()
+            val current = state.value.search
+            if (query == current?.text.orEmpty() && current?.results !is DataLoadingState.Error) return
+            searchJob?.cancel()
+            if (query.isEmpty()) {
+                state.update { it.copy(search = null) }
+                return
+            }
+            state.update { it.copy(search = LabDiscoverSearch(query, DataLoadingState.Loading)) }
+            searchJob =
+                viewModelScope.launchIO {
+                    val results =
+                        try {
+                            DataLoadingState.Success(nameSearch.search(query))
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (ex: Exception) {
+                            Timber.e(ex, "Lab discover search failed")
+                            DataLoadingState.Error(ex)
+                        }
+                    state.update { if (it.search?.text == query) it.copy(search = LabDiscoverSearch(query, results)) else it }
+                }
+        }
 
         /** Starts from the standing rules: released since 1990 and, when that setting is on, rated 6 and up. */
         fun defaultQuery() = LabDiscoverQuery(minRating = if (LabRatingFilter.enabled) LabRatingFilter.MIN_RATING.toInt() else null)
@@ -212,8 +260,39 @@ fun LabDiscoverPage(
     // The grid takes focus when the page opens, never after changing a filter
     var takeFocus by remember { mutableStateOf(true) }
     val menu = rememberLabDiscoverMenu()
+    var text by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(text) {
+        if (text.isNotBlank()) delay(SEARCH_DELAY_MS)
+        viewModel.search(text)
+    }
 
     Column(modifier = modifier) {
+        LabSearchField(
+            value = text,
+            onValueChange = {
+                takeFocus = false
+                text = it
+            },
+            onSearch = {
+                viewModel.search(text)
+                takeFocus = true
+            },
+            modifier = Modifier.padding(start = 8.dp, top = 18.dp),
+        )
+        if (text.isNotBlank()) {
+            LabDiscoverSearchResults(
+                search = state.search?.takeIf { it.text == text.trim() },
+                takeFocus = takeFocus,
+                onFocusTaken = { takeFocus = false },
+                onNavigate = viewModel.navigationManager::navigateTo,
+                onLeave = {
+                    takeFocus = true
+                    text = ""
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            return@Column
+        }
         LabDiscoverFilters(
             query = state.query,
             defaultQuery = viewModel.defaultQuery(),
@@ -226,7 +305,7 @@ fun LabDiscoverPage(
                 takeFocus = false
                 viewModel.reset()
             },
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 12.dp),
         )
         val results = state.results
         LabResultCount(
@@ -234,7 +313,7 @@ fun LabDiscoverPage(
                 (results as? DataLoadingState.Success<List<DiscoverItem?>>)
                     ?.let { labCountText(it.data.size, state.query) }
                     .orEmpty(),
-            modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+            modifier = Modifier.padding(start = 8.dp, top = 10.dp),
         )
         when (results) {
             is DataLoadingState.Error -> {
@@ -281,6 +360,72 @@ fun LabDiscoverPage(
 }
 
 const val LAB_GRID_COLUMNS = 7
+private const val SEARCH_DELAY_MS = 750L
+
+/** Results in place of the grid. Back returns to browsing with the filters as they were. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun LabDiscoverSearchResults(
+    search: LabDiscoverSearch?,
+    takeFocus: Boolean,
+    onFocusTaken: () -> Unit,
+    onNavigate: (Destination) -> Unit,
+    onLeave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LabBackToTopEffect {
+        onLeave()
+        true
+    }
+    when (val results = search?.results) {
+        is DataLoadingState.Error -> {
+            ErrorMessage(results.message, results.exception, modifier.focusable())
+        }
+
+        is DataLoadingState.Success<LabNameResults> -> {
+            if (results.data.isEmpty) {
+                Text(
+                    text = stringResource(R.string.no_results),
+                    fontSize = 16.sp,
+                    color = LabColors.TextSoft,
+                    modifier = Modifier.padding(start = 8.dp, top = 24.dp),
+                )
+                return
+            }
+            val focusRequester = remember { FocusRequester() }
+            var hasFocus by remember { mutableStateOf(false) }
+            LaunchedEffect(takeFocus, results) {
+                if (takeFocus) {
+                    // The rows may need a moment to be laid out; until then a request does nothing
+                    repeat(20) {
+                        if (!hasFocus) {
+                            focusRequester.tryRequestFocus()
+                            delay(50)
+                        }
+                    }
+                    onFocusTaken()
+                }
+            }
+            // Keeps the row title above the card and its name and rating below it on screen
+            val density = LocalDensity.current
+            val spec = remember(density) { with(density) { LabEdgeBringIntoViewSpec(44.dp.toPx(), 64.dp.toPx()) } }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+                LazyColumn(
+                    contentPadding = PaddingValues(top = 14.dp, bottom = 60.dp),
+                    modifier = modifier.onFocusChanged { hasFocus = it.hasFocus },
+                ) {
+                    item(key = search.text) {
+                        LabNameRows(results = results.data, onNavigate = onNavigate, focusRequester = focusRequester)
+                    }
+                }
+            }
+        }
+
+        else -> {
+            LoadingPage(modifier, focusEnabled = false)
+        }
+    }
+}
 
 private fun labCountText(
     count: Int,

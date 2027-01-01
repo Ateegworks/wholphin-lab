@@ -5,6 +5,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import com.github.damontecres.wholphin.api.seerr.model.Watchlist
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.SeerrService
 import com.github.damontecres.wholphin.ui.launchIO
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -166,6 +168,8 @@ data class LabTitleExtrasState(
     val seerrActive: Boolean = false,
     val providers: List<LabProvider> = emptyList(),
     val providersLink: String? = null,
+    /** Who made it: production companies of a film, networks of a series */
+    val studios: List<LabStudio> = emptyList(),
 )
 
 @HiltViewModel
@@ -174,6 +178,7 @@ class LabTitleExtrasViewModel
     constructor(
         private val seerrService: SeerrService,
         val watchLater: LabWatchLaterService,
+        val navigationManager: NavigationManager,
     ) : ViewModel() {
         val state = MutableStateFlow(LabTitleExtrasState())
 
@@ -189,10 +194,23 @@ class LabTitleExtrasViewModel
                 state.update { it.copy(seerrActive = true) }
                 watchLater.ensureLoaded()
                 try {
-                    val providers =
+                    val (providers, studios) =
                         when (type) {
-                            SeerrItemType.TV -> seerrService.api.tvApi.tvTvIdGet(tvId = tmdbId).watchProviders
-                            else -> seerrService.api.moviesApi.movieMovieIdGet(movieId = tmdbId).watchProviders
+                            SeerrItemType.TV -> {
+                                val series = seerrService.api.tvApi.tvTvIdGet(tvId = tmdbId)
+                                series.watchProviders to
+                                    series.networks.orEmpty().mapNotNull { network ->
+                                        LabStudio(network.name ?: return@mapNotNull null, networkId = network.id ?: return@mapNotNull null)
+                                    }
+                            }
+
+                            else -> {
+                                val movie = seerrService.api.moviesApi.movieMovieIdGet(movieId = tmdbId)
+                                movie.watchProviders to
+                                    movie.productionCompanies.orEmpty().mapNotNull { company ->
+                                        LabStudio(company.name ?: return@mapNotNull null, listOf(company.id ?: return@mapNotNull null))
+                                    }
+                            }
                         }
                     val region = providers.forRegion()
                     state.update {
@@ -206,6 +224,7 @@ class LabTitleExtrasViewModel
                                 )
                             },
                             providersLink = region?.link,
+                            studios = studios,
                         )
                     }
                 } catch (ex: Exception) {
@@ -293,7 +312,7 @@ fun LabTitleExtras(
     LabTitleExtras(tmdbId, item.labSeerrType(), item.title, modifier)
 }
 
-/** "Where to watch" (Saudi Arabia, subscription services). */
+/** "Where to watch" (Saudi Arabia, subscription services) and the studios behind the title. */
 @Composable
 fun LabTitleExtras(
     tmdbId: Int,
@@ -305,15 +324,53 @@ fun LabTitleExtras(
     val context = LocalContext.current
     LaunchedEffect(tmdbId, type) { viewModel.load(tmdbId, type, title) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    if (state.providers.isEmpty()) return
+    if (state.providers.isEmpty() && state.studios.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier) {
+        if (state.providers.isNotEmpty()) {
+            LabProviders(state.providers) { openProviderApp(context, it) }
+        }
+        if (state.studios.isNotEmpty()) {
+            LabStudios(
+                label = if (type == SeerrItemType.TV) "Network" else "Studio",
+                studios = state.studios.take(3),
+                onClick = { viewModel.navigationManager.navigateTo(it.destination(type)) },
+            )
+        }
+    }
+}
+
+/** Studio names; pressing one shows what else it made. */
+@Composable
+fun LabStudios(
+    label: String,
+    studios: List<LabStudio>,
+    onClick: (LabStudio) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        Text(text = label, fontSize = 13.sp, color = LabColors.TextMuted)
+        studios.forEach { studio -> LabChip(text = studio.name, onClick = { onClick(studio) }) }
+    }
+}
+
+@Composable
+private fun LabProviders(
+    providers: List<LabProvider>,
+    modifier: Modifier = Modifier,
+    onClick: (LabProvider) -> Unit,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
         Text(text = "Where to watch", fontSize = 13.sp, color = LabColors.TextMuted)
-        state.providers.take(5).forEach { provider ->
-            LabProviderChip(provider = provider, onClick = { openProviderApp(context, provider) })
+        providers.take(5).forEach { provider ->
+            LabProviderChip(provider = provider, onClick = { onClick(provider) })
         }
     }
 }

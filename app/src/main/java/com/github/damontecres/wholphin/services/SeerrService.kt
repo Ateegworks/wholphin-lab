@@ -469,10 +469,12 @@ class SeerrService
                     SeerrAvailability.from(search.mediaInfo?.status)
                         ?: SeerrAvailability.UNKNOWN,
                 releaseDate = toLocalDate(search.releaseDate ?: search.firstAirDate),
-                posterUrl = createImageUrl(ImageType.PRIMARY, search.posterPath, search.mediaInfo),
+                posterUrl = createImageUrl(ImageType.PRIMARY, search.posterPath ?: search.profilePath, search.mediaInfo),
                 backDropUrl = createImageUrl(ImageType.BACKDROP, search.backdropPath, search.mediaInfo),
                 logoUrl = createImageUrl(ImageType.LOGO, null, search.mediaInfo),
                 jellyfinItemId = search.mediaInfo?.jellyfinId,
+                voteAverage = (search.voteAverage as? Number)?.toDouble(),
+                voteCount = (search.voteCount as? Number)?.toInt(),
                 adult = search.adult == true,
                 originalTitle = search.originalTitle ?: search.originalName,
             )
@@ -502,6 +504,10 @@ class SeerrService
                     ),
                 logoUrl = createImageUrl(ImageType.LOGO, null, credit.mediaInfo),
                 jellyfinItemId = credit.mediaInfo?.jellyfinId,
+                voteAverage = (credit.voteAverage as? Number)?.toDouble(),
+                voteCount = (credit.voteCount as? Number)?.toInt(),
+                adult = credit.adult == true,
+                originalTitle = credit.originalTitle ?: credit.originalName,
             )
 
         suspend fun createDiscoverItem(credit: CreditCrew): DiscoverItem =
@@ -529,6 +535,10 @@ class SeerrService
                     ),
                 logoUrl = createImageUrl(ImageType.LOGO, null, credit.mediaInfo),
                 jellyfinItemId = credit.mediaInfo?.jellyfinId,
+                voteAverage = (credit.voteAverage as? Number)?.toDouble(),
+                voteCount = (credit.voteCount as? Number)?.toInt(),
+                adult = credit.adult == true,
+                originalTitle = credit.originalTitle ?: credit.originalName,
             )
     }
 

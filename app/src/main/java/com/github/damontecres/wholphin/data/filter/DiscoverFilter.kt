@@ -49,6 +49,9 @@ data class DiscoverFilter(
     val language: String? = null,
     val genreIds: List<Int>? = null,
     val networkIds: List<Int>? = null,
+    // Sahra: production companies (films only) and the original TV network (series only)
+    val studioIds: List<Int>? = null,
+    val tvNetworkId: Int? = null,
     // /api/v1/search/keyword
     val keywordIds: List<Int>? = null,
     val excludeKeywordIds: List<Int>? = null,
@@ -105,7 +108,7 @@ data class DiscoverFilter(
             page = page,
             language = language,
             genre = genreIds?.joinToString("|") { it.toString() }, // Lab: any of the genres, not all
-            network = null,
+            network = tvNetworkId,
             keywords = keywordIds?.joinToString(",") { it.toString() },
             excludeKeywords = com.github.damontecres.wholphin.util.LabSafety.excludeKeywords(excludeKeywordIds),
             sortBy = sortBy?.key(true),
@@ -134,7 +137,7 @@ data class DiscoverFilter(
             page = page,
             language = language,
             genre = genreIds?.joinToString("|") { it.toString() }, // Lab: any of the genres, not all
-//            network = null,
+            studio = studioIds?.joinToString("|") { it.toString() },
             keywords = keywordIds?.joinToString(",") { it.toString() },
             excludeKeywords = com.github.damontecres.wholphin.util.LabSafety.excludeKeywords(excludeKeywordIds),
             sortBy = sortBy?.key(false),

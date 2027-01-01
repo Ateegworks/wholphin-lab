@@ -1046,5 +1046,5 @@
     <string name="lab_timing_no_match">These subtitles do not match the sound. They may belong to another version or episode, so try another file.</string>
     <string name="lab_timing_failed">Could not reach the server. Nothing changed.</string>
     <string name="lab_timing_done">Subtitles synced: %1$s</string>
-    <string name="lab_search_hint">Films, series and people</string>
+    <string name="lab_search_hint">Title, actor, director or studio</string>
 </resources>

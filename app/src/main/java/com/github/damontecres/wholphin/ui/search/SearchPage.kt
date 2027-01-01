@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.width
 import com.github.damontecres.wholphin.ui.lab.LabChip
 import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabColors
+import com.github.damontecres.wholphin.ui.lab.LabNameRows
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -198,6 +199,8 @@ fun SearchPage(
         seerrActive && state.discoverEnabled && query.isNotBlank() && showHeader && combinedMode
     // Lab: search Discover first; your library is the second tab / lower rows
     val discoverFirst = seerrActive && state.discoverEnabled
+    // People, studios and networks that match; null when only titles do
+    val discoverNames = (state.seerrResults as? SearchResult.SuccessSeerr)?.names?.takeIf { it.hasNames }
     val isLibraryTab = if (discoverFirst && combinedMode) selectedTab == 1 else selectedTab == 0
 
     LaunchedEffect(seerrActive, query) {
@@ -402,6 +405,21 @@ fun SearchPage(
                     )
                 }
 
+                !isLibraryTab && combinedMode && discoverNames != null -> {
+                    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 44.dp)) {
+                        item {
+                            LabNameRows(
+                                results = discoverNames,
+                                onNavigate = {
+                                    setPosition(RowColumn(SEERR_ROW, 0))
+                                    viewModel.navigationManager.navigateTo(it)
+                                },
+                                focusRequester = focusRequesters[SEERR_ROW],
+                            )
+                        }
+                    }
+                }
+
                 !isLibraryTab && combinedMode -> {
                     SearchCombinedResults(
                         result = state.seerrResults,
@@ -430,6 +448,17 @@ fun SearchPage(
                     ) {
                         if (seerrActive && state.discoverEnabled) {
                             item {
+                                if (discoverNames != null) {
+                                    LabNameRows(
+                                        results = discoverNames,
+                                        onNavigate = {
+                                            setPosition(RowColumn(SEERR_ROW, 0))
+                                            viewModel.navigationManager.navigateTo(it)
+                                        },
+                                        focusRequester = focusRequesters[SEERR_ROW],
+                                    )
+                                    return@item
+                                }
                                 SearchRowResult(
                                     title = R.string.discover,
                                     result = state.seerrResults,

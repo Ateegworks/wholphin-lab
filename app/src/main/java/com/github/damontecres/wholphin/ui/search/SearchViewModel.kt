@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
-import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.updateSearchPreferences
 import com.github.damontecres.wholphin.services.FavoriteWatchManager
@@ -30,6 +29,8 @@ import com.github.damontecres.wholphin.ui.components.baseItemKinds
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.detail.livetv.ProgramDialogState
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.ui.lab.LabNameResults
+import com.github.damontecres.wholphin.ui.lab.LabNameSearch
 import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
@@ -70,6 +71,7 @@ class SearchViewModel
         val navigationManager: NavigationManager,
         val appPreferences: DataStore<AppPreferences>,
         private val seerrService: SeerrService,
+        private val nameSearch: LabNameSearch,
         val voiceInputManager: VoiceInputManager,
         val userPreferencesService: UserPreferencesService,
         private val serverRepository: ServerRepository,
@@ -348,12 +350,17 @@ class SearchViewModel
             viewModelScope.launchIO {
                 if (seerrActive.first() && state.value.discoverEnabled) {
                     _state.update { it.copy(seerrResults = SearchResult.Searching) }
-                    val results =
-                        seerrService
-                            .search(query)
-                            .map { seerrService.createDiscoverItem(it) }
-                            .filter { it.type == SeerrItemType.MOVIE || it.type == SeerrItemType.TV }
-                    _state.update { it.copy(seerrResults = SearchResult.SuccessSeerr(results)) }
+                    val result =
+                        try {
+                            SearchResult.SuccessSeerr(nameSearch.search(query))
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (ex: Exception) {
+                            Timber.e(ex, "Discover search failed")
+                            SearchResult.Error(ex)
+                        }
+                    // A slower answer for an older query must not replace the newer one
+                    if (query == currentQuery) _state.update { it.copy(seerrResults = result) }
                 }
             }
         }
@@ -591,8 +598,10 @@ sealed interface SearchResult {
     ) : SearchResult
 
     data class SuccessSeerr(
-        val items: List<DiscoverItem>,
-    ) : SearchResult
+        val names: LabNameResults,
+    ) : SearchResult {
+        val items: List<DiscoverItem> get() = names.titles
+    }
 }
 
 data class SearchState(

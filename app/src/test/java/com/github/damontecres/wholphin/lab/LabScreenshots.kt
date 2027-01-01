@@ -46,7 +46,20 @@ import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.DialogPopupContent
 import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
 import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
+import com.github.damontecres.wholphin.ui.lab.LabBackToTop
 import com.github.damontecres.wholphin.ui.lab.LabButton
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverSearch
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverSearchResults
+import com.github.damontecres.wholphin.ui.lab.LabNameResults
+import com.github.damontecres.wholphin.ui.lab.LabPersonResult
+import com.github.damontecres.wholphin.ui.lab.LabSearchField
+import com.github.damontecres.wholphin.ui.lab.LabStudio
+import com.github.damontecres.wholphin.ui.lab.LabStudioResult
+import com.github.damontecres.wholphin.data.model.DiscoverItem
+import com.github.damontecres.wholphin.data.model.SeerrAvailability
+import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.ui.lab.LabChip
 import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabColors
@@ -73,6 +86,8 @@ import io.mockk.every
 import io.mockk.mockk
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -185,15 +200,16 @@ class LabScreenshots {
         show("Discover") {
             val query = LabDiscoverQuery(genres = setOf(LabGenre.entries[0], LabGenre.entries[1]), minRating = 6)
             Column {
+                LabSearchField("", {}, {}, Modifier.padding(start = 8.dp, top = 18.dp))
                 LabDiscoverFilters(
                     query = query,
                     defaultQuery = LabDiscoverQuery(minRating = 6),
                     services = listOf(LabWhere.AppleTv, LabWhere.Osn),
                     onChange = {},
                     onReset = {},
-                    modifier = Modifier.padding(start = 8.dp, top = 20.dp),
+                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
                 )
-                LabResultCount("1,240 titles since 1990", Modifier.padding(start = 8.dp, top = 12.dp))
+                LabResultCount("1,240 titles since 1990", Modifier.padding(start = 8.dp, top = 10.dp))
                 LabSamples.Cards("", LabSamples.posters, firstModifier = Modifier.focusRequester(focus))
             }
         }
@@ -292,6 +308,88 @@ class LabScreenshots {
             }
         }
         save("08-search")
+    }
+
+    private fun title(
+        name: String,
+        rating: Double,
+        type: SeerrItemType = SeerrItemType.MOVIE,
+    ) = DiscoverItem(name.hashCode(), type, name, null, null, SeerrAvailability.UNKNOWN, null, null, null, null, null, voteAverage = rating, voteCount = 5000)
+
+    /** The real results under the real field: focus goes to the first film, Back leaves. */
+    private fun searchResults(
+        text: String,
+        results: LabNameResults,
+        first: String,
+        file: String,
+    ): List<Destination> {
+        val opened = mutableListOf<Destination>()
+        var left = false
+        show("Discover") {
+            Column {
+                LabSearchField(text, {}, {}, Modifier.padding(start = 8.dp, top = 18.dp))
+                LabDiscoverSearchResults(
+                    search = LabDiscoverSearch(text, DataLoadingState.Success(results)),
+                    takeFocus = true,
+                    onFocusTaken = {},
+                    onNavigate = { opened += it },
+                    onLeave = { left = true },
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        rule.onNode(isFocused() and hasAnySibling(hasText(first))).assertExists()
+        save(file, focused = false)
+        assertTrue(LabBackToTop.handle())
+        assertTrue(left)
+        return opened
+    }
+
+    @Test
+    fun searchPerson() {
+        val films = listOf("Pulp Fiction" to 8.5, "Django Unchained" to 8.2, "Inglourious Basterds" to 8.2, "Reservoir Dogs" to 8.1, "Kill Bill: Vol. 1" to 8.0, "The Hateful Eight" to 7.7, "Jackie Brown" to 7.4, "Death Proof" to 6.8)
+        val acted = listOf("From Dusk Till Dawn" to 7.1, "Desperado" to 6.9, "Four Rooms" to 6.1)
+        val person = DiscoverItem(138, SeerrItemType.PERSON, "Quentin Tarantino", null, null, SeerrAvailability.UNKNOWN, null, null, null, null, null)
+        val opened =
+            searchResults(
+                "tarantino",
+                LabNameResults(
+                    titles = emptyList(),
+                    person = LabPersonResult(person, "Director", listOf("Directed" to films.map { title(it.first, it.second) }, "Acted in" to acted.map { title(it.first, it.second) })),
+                    namesFirst = true,
+                ),
+                "Pulp Fiction",
+                "13-search-person",
+            )
+        // Down to the next row, up twice to the button next to the name
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        rule.waitForIdle()
+        rule.onNode(isFocused() and hasAnySibling(hasText("From Dusk Till Dawn"))).assertExists()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        rule.waitForIdle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        rule.waitForIdle()
+        rule.onNodeWithText("See all").assertIsFocused()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.waitForIdle()
+        assertEquals(listOf<Destination>(Destination.DiscoveredItem(person)), opened)
+    }
+
+    @Test
+    fun searchStudio() {
+        val studio = LabStudio("Disney", listOf(2), 2739)
+        searchResults(
+            "disney",
+            LabNameResults(
+                titles = emptyList(),
+                studio = LabStudioResult(studio, listOf(title("Moana", 7.6), title("Zootopia", 7.7)), listOf(title("The Mandalorian", 8.4, SeerrItemType.TV))),
+                namesFirst = true,
+                studioFirst = true,
+            ),
+            "Moana",
+            "14-search-studio",
+        )
     }
 
     /** The real Library page: a row for each library, unrated titles included. */
