@@ -53,4 +53,21 @@ class SubtitleTimingTest {
         assertTrue(SubtitleTiming().isZero)
         assertEquals(1234, SubtitleTiming().subtitleTime(1234))
     }
+
+    @Test
+    fun `only automatic timing from an older version is done again`() {
+        val points = listOf(TimingPoint(0, 500))
+        assertTrue(SubtitleTiming(points, automatic = true).outdated)
+        assertTrue(!SubtitleTiming(points, automatic = true, version = SubtitleTiming.VERSION).outdated)
+        assertTrue(!SubtitleTiming(points).outdated)
+    }
+
+    @Test
+    fun `a cut moves the lines after it at once`() {
+        val timing =
+            SubtitleTiming(listOf(TimingPoint(0, 300), TimingPoint(600_000, 300), TimingPoint(600_001, 1_200), TimingPoint(1_200_000, 1_200)))
+        assertEquals(300, timing.offsetAt(599_000))
+        assertEquals(1_200, timing.offsetAt(601_000))
+        assertEquals(listOf(CueTime(590_300, 591_300), CueTime(606_200, 607_200)), timing.move(listOf(CueTime(590_000, 591_000), CueTime(605_000, 606_000))))
+    }
 }
