@@ -37,7 +37,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasRequestFocusAction
+import androidx.compose.ui.test.performSemanticsAction
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.api.seerr.model.Season
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -421,7 +424,11 @@ class LabScreenshots {
         }
         rule.onNodeWithText("Season 2 · Requested").assertExists()
         save("13-missing-seasons")
-        rule.onNodeWithText("Season 3").performClick()
+        // A remote has no touch: focus the button, then press OK
+        rule
+            .onNode(hasRequestFocusAction() and (hasText("Season 3") or hasAnyDescendant(hasText("Season 3"))), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         rule.runOnIdle { assertEquals(3, pressed) }
     }
 
