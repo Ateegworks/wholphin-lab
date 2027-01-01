@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.cards.ItemRowTitle
 import com.github.damontecres.wholphin.ui.cards.labBadgeData
+import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
 import com.github.damontecres.wholphin.ui.detail.series.EpisodeList
 import com.github.damontecres.wholphin.ui.formatSeasonNumber
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -57,6 +59,8 @@ fun LabSeasonEpisodes(
     onClickEpisode: (BaseItem) -> Unit,
     onLongClickEpisode: (Int, BaseItem) -> Unit,
     modifier: Modifier = Modifier,
+    missingSeasons: List<RequestSeason> = emptyList(),
+    onClickMissing: (RequestSeason) -> Unit = {},
 ) {
     val episodesFocus = remember { FocusRequester() }
     Column(
@@ -74,6 +78,15 @@ fun LabSeasonEpisodes(
                     active = index == seasonIndex,
                     onClick = { onChangeSeason(index) },
                     onLongClick = { season?.let { onLongClickSeason(index, it) } },
+                )
+            }
+            // Seasons that are not in the library yet: a press requests them
+            items(missingSeasons, key = { "missing_${it.season.seasonNumber}" }) { missing ->
+                val name = missing.season.name ?: formatSeasonNumber(missing.season.seasonNumber ?: 0)
+                LabChip(
+                    text = if (missing.canDownload) name else stringResource(R.string.lab_season_requested, name),
+                    iconStringRes = if (missing.canDownload) R.string.fa_download else R.string.fa_clock,
+                    onClick = { onClickMissing(missing) },
                 )
             }
             item(key = "season_page") {

@@ -37,7 +37,20 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasRequestFocusAction
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.api.seerr.model.Season
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.RequestStatus
+import com.github.damontecres.wholphin.data.model.SeerrAvailability
+import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
+import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
+import com.github.damontecres.wholphin.ui.detail.series.EpisodeList
+import com.github.damontecres.wholphin.ui.lab.LabSeasonEpisodes
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
@@ -56,7 +69,6 @@ import com.github.damontecres.wholphin.ui.lab.LabSearchField
 import com.github.damontecres.wholphin.ui.lab.LabStudio
 import com.github.damontecres.wholphin.ui.lab.LabStudioResult
 import com.github.damontecres.wholphin.data.model.DiscoverItem
-import com.github.damontecres.wholphin.data.model.SeerrAvailability
 import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -472,6 +484,48 @@ class LabScreenshots {
             }
         }
         save("12-subtitle-timing", focused = false)
+    }
+
+    /** A series with one season in the library: the others are beside it, ready to request. */
+    @Test
+    fun missingSeasons() {
+        val images = mockk<ImageUrlService>(relaxed = true)
+        every { images.getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } returns null
+        val first = BaseItem(BaseItemDto(id = UUID.randomUUID(), name = "Season 1", type = BaseItemKind.SEASON, indexNumber = 1))
+
+        fun missing(
+            number: Int,
+            availability: SeerrAvailability,
+        ) = RequestSeason(Season(seasonNumber = number, name = "Season $number"), RequestStatus.UNKNOWN, availability, availability == SeerrAvailability.UNKNOWN)
+        var pressed: Int? = null
+        show(null) {
+            CompositionLocalProvider(LocalImageUrlService provides images, LocalButtonLabels provides true) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 48.dp)) {
+                    LabHero(LabSamples.hero, Modifier.padding(start = 8.dp), overviewLines = 0)
+                    ExpandableFaButton(R.string.lab_request_seasons, R.string.fa_download, {}, Modifier.padding(start = 8.dp).focusRequester(focus))
+                    LabSeasonEpisodes(
+                        seasons = listOf(first),
+                        seasonIndex = 0,
+                        episodes = EpisodeList.Loading,
+                        onChangeSeason = {},
+                        onOpenSeason = { _, _ -> },
+                        onLongClickSeason = { _, _ -> },
+                        onClickEpisode = {},
+                        onLongClickEpisode = { _, _ -> },
+                        missingSeasons = listOf(missing(2, SeerrAvailability.PROCESSING), missing(3, SeerrAvailability.UNKNOWN), missing(4, SeerrAvailability.UNKNOWN)),
+                        onClickMissing = { pressed = it.season.seasonNumber },
+                    )
+                }
+            }
+        }
+        rule.onNodeWithText("Season 2 · Requested").assertExists()
+        save("13-missing-seasons")
+        // A remote has no touch: focus the button, then press OK
+        rule
+            .onNode(hasRequestFocusAction() and (hasText("Season 3") or hasAnyDescendant(hasText("Season 3"))), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.runOnIdle { assertEquals(3, pressed) }
     }
 
     private fun libraryItem(

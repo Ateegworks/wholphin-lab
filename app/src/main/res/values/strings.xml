@@ -1040,4 +1040,12 @@
     <string name="lab_timing_failed">Could not reach the server. Nothing changed.</string>
     <string name="lab_timing_done">Subtitles synced: %1$s</string>
     <string name="lab_search_hint">Title, actor, director or studio</string>
+    <string name="lab_request_seasons">Request seasons</string>
+    <string name="lab_season_requested">%1$s · Requested</string>
+    <string name="lab_requested">Requested: %1$s</string>
+    <string name="lab_request_failed">Request failed: %1$s</string>
+    <string name="lab_cancel_request_title">Which request to cancel?</string>
+    <string name="lab_cancel_request_done">Request cancelled</string>
+    <string name="lab_cancel_request_none">No active request to cancel</string>
+    <string name="lab_cancel_request_failed">Could not cancel. In Seerr, give the TV user the \"Manage Requests\" permission.</string>
 </resources>

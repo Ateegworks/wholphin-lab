@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.lab
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.Canvas
@@ -27,6 +28,7 @@ import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
 import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
@@ -96,6 +98,7 @@ fun LabChip(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     opensList: Boolean = false,
+    @StringRes iconStringRes: Int? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     Surface(
@@ -119,6 +122,9 @@ fun LabChip(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxHeight().padding(horizontal = 15.dp),
         ) {
+            if (iconStringRes != null) {
+                Text(text = stringResource(iconStringRes), fontFamily = FontAwesome, fontSize = 12.sp)
+            }
             Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             if (opensList) {
                 val color = LocalContentColor.current

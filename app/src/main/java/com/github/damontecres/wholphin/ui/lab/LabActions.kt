@@ -153,6 +153,7 @@ object LabActions {
         }
     }
 
+    /** Films only, see [LabCancelRequestDialog] for series */
     fun cancelRequest(
         context: Context,
         item: DiscoverItem,
@@ -161,17 +162,11 @@ object LabActions {
             try {
                 val seerr = entry(context).seerrService()
                 val requests: List<MediaRequest> =
-                    if (item.type == SeerrItemType.TV) {
-                        seerr.api.tvApi
-                            .tvTvIdGet(tvId = item.id)
-                            .mediaInfo
-                            ?.requests
-                    } else {
-                        seerr.api.moviesApi
-                            .movieMovieIdGet(movieId = item.id)
-                            .mediaInfo
-                            ?.requests
-                    }.orEmpty()
+                    seerr.api.moviesApi
+                        .movieMovieIdGet(movieId = item.id)
+                        .mediaInfo
+                        ?.requests
+                        .orEmpty()
                 if (requests.isEmpty()) {
                     toast(context, "No request to cancel")
                     return@launch
@@ -191,6 +186,8 @@ object LabActions {
 fun LabDiscoverMenu(
     item: DiscoverItem,
     onDismissRequest: () -> Unit,
+    onRequestSeasons: () -> Unit = {},
+    onCancelSeasons: () -> Unit = {},
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { LabActions.loadWatchLater(context) }
@@ -209,8 +206,16 @@ fun LabDiscoverMenu(
             if (!available && !requested) {
                 add(DialogItem("Request", R.string.fa_cloud_arrow_down, dismissOnClick = true) { LabActions.request(context, item) })
             }
+            if (requested && item.type == SeerrItemType.TV) {
+                add(DialogItem(R.string.lab_request_seasons, R.string.fa_cloud_arrow_down, dismissOnClick = true, onClick = onRequestSeasons))
+            }
             if (requested) {
-                add(DialogItem("Cancel request", R.string.fa_circle_xmark, dismissOnClick = true) { LabActions.cancelRequest(context, item) })
+                add(
+                    DialogItem("Cancel request", R.string.fa_circle_xmark, dismissOnClick = true) {
+                        // A series can have a request for each season: ask which one
+                        if (item.type == SeerrItemType.TV) onCancelSeasons() else LabActions.cancelRequest(context, item)
+                    },
+                )
             }
             add(
                 DialogItem(if (hidden) "Show in suggestions again" else "Hide from suggestions", R.string.fa_eye_slash, dismissOnClick = true) {
@@ -230,12 +235,23 @@ fun LabDiscoverMenu(
 /** Holds the long-press menu for suggestion cards: call show(item), render Menu(). */
 class LabDiscoverMenuState {
     var item by mutableStateOf<DiscoverItem?>(null)
+    internal var requestSeasons by mutableStateOf<DiscoverItem?>(null)
+    internal var cancelSeasons by mutableStateOf<DiscoverItem?>(null)
 }
 
 @Composable
 fun rememberLabDiscoverMenu(): LabDiscoverMenuState {
     val state = remember { LabDiscoverMenuState() }
-    state.item?.let { LabDiscoverMenu(it) { state.item = null } }
+    state.item?.let { item ->
+        LabDiscoverMenu(
+            item = item,
+            onDismissRequest = { state.item = null },
+            onRequestSeasons = { state.requestSeasons = item },
+            onCancelSeasons = { state.cancelSeasons = item },
+        )
+    }
+    state.requestSeasons?.let { LabRequestSeasonsDialog(it.id, it.title ?: "") { state.requestSeasons = null } }
+    state.cancelSeasons?.let { LabCancelRequestDialog(it.id) { state.cancelSeasons = null } }
     return state
 }
 
