@@ -25,7 +25,6 @@ object LabSamples {
             "Discover" to LabIcons.Discover,
             "My list" to LabIcons.MyList,
             "Library" to LabIcons.Library,
-            "Wake PC" to LabIcons.Power,
             "Settings" to LabIcons.Settings,
         ).map { (name, icon) -> LabNavItem(name, name, icon, name == selected) {} }
 

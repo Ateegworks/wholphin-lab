@@ -37,7 +37,17 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performClick
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.api.seerr.model.Season
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.RequestStatus
+import com.github.damontecres.wholphin.data.model.SeerrAvailability
+import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
+import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
+import com.github.damontecres.wholphin.ui.detail.series.EpisodeList
+import com.github.damontecres.wholphin.ui.lab.LabSeasonEpisodes
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
@@ -73,6 +83,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -374,6 +385,44 @@ class LabScreenshots {
             }
         }
         save("12-subtitle-timing", focused = false)
+    }
+
+    /** A series with one season in the library: the others are beside it, ready to request. */
+    @Test
+    fun missingSeasons() {
+        val images = mockk<ImageUrlService>(relaxed = true)
+        every { images.getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } returns null
+        val first = BaseItem(BaseItemDto(id = UUID.randomUUID(), name = "Season 1", type = BaseItemKind.SEASON, indexNumber = 1))
+
+        fun missing(
+            number: Int,
+            availability: SeerrAvailability,
+        ) = RequestSeason(Season(seasonNumber = number, name = "Season $number"), RequestStatus.UNKNOWN, availability, availability == SeerrAvailability.UNKNOWN)
+        var pressed: Int? = null
+        show(null) {
+            CompositionLocalProvider(LocalImageUrlService provides images, LocalButtonLabels provides true) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 48.dp)) {
+                    LabHero(LabSamples.hero, Modifier.padding(start = 8.dp), overviewLines = 0)
+                    ExpandableFaButton(R.string.lab_request_seasons, R.string.fa_download, {}, Modifier.padding(start = 8.dp).focusRequester(focus))
+                    LabSeasonEpisodes(
+                        seasons = listOf(first),
+                        seasonIndex = 0,
+                        episodes = EpisodeList.Loading,
+                        onChangeSeason = {},
+                        onOpenSeason = { _, _ -> },
+                        onLongClickSeason = { _, _ -> },
+                        onClickEpisode = {},
+                        onLongClickEpisode = { _, _ -> },
+                        missingSeasons = listOf(missing(2, SeerrAvailability.PROCESSING), missing(3, SeerrAvailability.UNKNOWN), missing(4, SeerrAvailability.UNKNOWN)),
+                        onClickMissing = { pressed = it.season.seasonNumber },
+                    )
+                }
+            }
+        }
+        rule.onNodeWithText("Season 2 · Requested").assertExists()
+        save("13-missing-seasons")
+        rule.onNodeWithText("Season 3").performClick()
+        rule.runOnIdle { assertEquals(3, pressed) }
     }
 
     private fun libraryItem(

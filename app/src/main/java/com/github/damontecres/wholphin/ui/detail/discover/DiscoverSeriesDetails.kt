@@ -47,6 +47,9 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.SeerrUserConfig
 import com.github.damontecres.wholphin.services.TrailerService
 import com.github.damontecres.wholphin.services.jellyfinId
+import com.github.damontecres.wholphin.ui.lab.LabCancelRequestMenu
+import com.github.damontecres.wholphin.ui.lab.activeRequests
+import com.github.damontecres.wholphin.ui.lab.canDownload
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.cards.DiscoverItemCard
 import com.github.damontecres.wholphin.ui.cards.DiscoverPersonRow
@@ -98,6 +101,7 @@ fun DiscoverSeriesDetails(
     var seasonDialog by remember { mutableStateOf<DialogParams?>(null) }
     var moreDialog by remember { mutableStateOf<DialogParams?>(null) }
     var showRequestSeasonDialog by remember { mutableStateOf(false) }
+    var showCancelDialog by remember { mutableStateOf(false) }
 
     when (val st = state.tvSeries) {
         is DataLoadingState.Error -> {
@@ -151,9 +155,7 @@ fun DiscoverSeriesDetails(
                     viewModel.requestOnClick()
                     showRequestSeasonDialog = true
                 },
-                cancelOnClick = {
-                    item.id?.let { viewModel.cancelRequest(it) }
-                },
+                cancelOnClick = { showCancelDialog = true },
                 moreOnClick = {
                 },
                 onLongClickPerson = { _, _ -> },
@@ -185,6 +187,13 @@ fun DiscoverSeriesDetails(
             onDismissRequest = { moreDialog = null },
             dismissOnClick = true,
             waitToLoad = params.fromLongClick,
+        )
+    }
+    if (showCancelDialog) {
+        LabCancelRequestMenu(
+            requests = state.tvSeries.successValue?.mediaInfo?.requests.activeRequests(),
+            onCancel = viewModel::cancelRequest,
+            onDismissRequest = { showCancelDialog = false },
         )
     }
     if (showRequestSeasonDialog) {
@@ -297,6 +306,8 @@ fun DiscoverSeriesDetailsContent(
                                 }
                             },
                             canRequest = userConfig.canRequestTv,
+                            canRequestMore = userConfig.canRequestTv && seasons.any { it.canDownload && (it.season.seasonNumber ?: 0) > 0 },
+                            requestMoreTitle = R.string.lab_request_seasons,
                             canCancel = canCancel,
                             afterFirst = { buttonModifier ->
                                 series.id?.let { tmdbId ->

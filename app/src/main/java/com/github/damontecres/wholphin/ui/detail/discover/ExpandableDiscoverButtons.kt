@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.detail.discover
 
 import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,9 @@ fun ExpandableDiscoverButtons(
     modifier: Modifier = Modifier,
     pendingOnClick: () -> Unit = {},
     afterFirst: (@Composable (Modifier) -> Unit)? = null,
+    /** Shows a second Request button although a part was already requested or is available */
+    canRequestMore: Boolean = availability == SeerrAvailability.PARTIALLY_AVAILABLE,
+    @StringRes requestMoreTitle: Int = R.string.request,
 ) = CompositionLocalProvider(LocalButtonLabels provides true) {
     val firstFocus = remember { FocusRequester() }
     LazyRow(
@@ -138,15 +142,14 @@ fun ExpandableDiscoverButtons(
         if (afterFirst != null) {
             item("after_first") { afterFirst(Modifier.onFocusChanged(buttonOnFocusChanged)) }
         }
-        if (availability == SeerrAvailability.PARTIALLY_AVAILABLE) {
+        if (canRequestMore && availability != SeerrAvailability.UNKNOWN) {
             item("request_partial") {
                 ExpandableFaButton(
-                    title = R.string.request,
+                    title = requestMoreTitle,
                     iconStringRes = R.string.fa_download,
                     onClick = {
                         requestOnClick.invoke()
                     },
-                    enabled = availability == SeerrAvailability.PARTIALLY_AVAILABLE,
                     modifier =
                         Modifier
                             .onFocusChanged(buttonOnFocusChanged),
