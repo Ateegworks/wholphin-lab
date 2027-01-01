@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.detail.movie
 
+import com.github.damontecres.wholphin.ui.lab.labAudioButton
 import com.github.damontecres.wholphin.ui.lab.labSeerrType
 import com.github.damontecres.wholphin.ui.lab.labTmdbId
 import com.github.damontecres.wholphin.ui.lab.LabWatchLaterButton
@@ -71,6 +72,7 @@ import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUID
 import java.util.UUID
@@ -239,6 +241,14 @@ fun MovieDetails(
                 canDelete = state.canDelete,
                 onConfirmDelete = { state.movie?.let { viewModel.deleteItem(it) } },
                 onChooseVersion = { contextActions.onChooseVersion.invoke(movie, it) },
+                onChooseAudio = { trackIndex ->
+                    viewModel.saveTrackSelection(
+                        movie,
+                        chosenStreams?.itemPlayback,
+                        trackIndex,
+                        MediaStreamType.AUDIO,
+                    )
+                },
                 modifier = modifier,
             )
         }
@@ -309,6 +319,7 @@ fun MovieDetailsContent(
     canDelete: Boolean,
     onConfirmDelete: () -> Unit,
     onChooseVersion: (MediaSourceInfo) -> Unit,
+    onChooseAudio: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -379,6 +390,7 @@ fun MovieDetailsContent(
                         },
                         canDelete = canDelete,
                         onConfirmDelete = onConfirmDelete,
+                        audioButton = labAudioButton(state.chosenStreams, onChooseAudio),
                         chooseVersionParams =
                             remember(state.chosenStreams, movie, onChooseVersion) {
                                 ChooseVersionParams(

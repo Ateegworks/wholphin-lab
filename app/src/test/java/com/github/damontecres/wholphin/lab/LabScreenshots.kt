@@ -37,7 +37,24 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasRequestFocusAction
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.api.seerr.model.Season
+import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.RequestStatus
+import com.github.damontecres.wholphin.data.model.SeerrAvailability
+import com.github.damontecres.wholphin.services.StreamChoiceReason
+import com.github.damontecres.wholphin.services.StreamChoiceResult
+import com.github.damontecres.wholphin.services.audio
+import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
+import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
+import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
+import com.github.damontecres.wholphin.ui.detail.series.EpisodeList
+import com.github.damontecres.wholphin.ui.lab.LabSeasonEpisodes
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
@@ -46,7 +63,22 @@ import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.DialogPopupContent
 import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
 import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
+import com.github.damontecres.wholphin.ui.lab.LabBackToTop
 import com.github.damontecres.wholphin.ui.lab.LabButton
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverSearch
+import com.github.damontecres.wholphin.ui.lab.LabDiscoverSearchResults
+import com.github.damontecres.wholphin.ui.lab.LabNameResults
+import com.github.damontecres.wholphin.ui.lab.LabPersonResult
+import com.github.damontecres.wholphin.ui.lab.LabSearchField
+import com.github.damontecres.wholphin.ui.lab.LabStudio
+import com.github.damontecres.wholphin.ui.lab.LabStudioResult
+import com.github.damontecres.wholphin.data.model.DiscoverItem
+import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.ui.lab.LocalAudioLanguage
+import com.github.damontecres.wholphin.ui.lab.labAudioButton
+import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.overlay.RightPlaybackButtons
+import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.ui.lab.LabChip
 import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabColors
@@ -73,6 +105,8 @@ import io.mockk.every
 import io.mockk.mockk
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -185,15 +219,16 @@ class LabScreenshots {
         show("Discover") {
             val query = LabDiscoverQuery(genres = setOf(LabGenre.entries[0], LabGenre.entries[1]), minRating = 6)
             Column {
+                LabSearchField("", {}, {}, Modifier.padding(start = 8.dp, top = 18.dp))
                 LabDiscoverFilters(
                     query = query,
                     defaultQuery = LabDiscoverQuery(minRating = 6),
                     services = listOf(LabWhere.AppleTv, LabWhere.Osn),
                     onChange = {},
                     onReset = {},
-                    modifier = Modifier.padding(start = 8.dp, top = 20.dp),
+                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
                 )
-                LabResultCount("1,240 titles since 1990", Modifier.padding(start = 8.dp, top = 12.dp))
+                LabResultCount("1,240 titles since 1990", Modifier.padding(start = 8.dp, top = 10.dp))
                 LabSamples.Cards("", LabSamples.posters, firstModifier = Modifier.focusRequester(focus))
             }
         }
@@ -242,6 +277,21 @@ class LabScreenshots {
                     buttonOnFocusChanged = {},
                     modifier = Modifier.focusRequester(focus),
                     afterPlay = { LabButton("Watch later", {}, it) },
+                    audioButton =
+                        labAudioButton(
+                            ChosenStreams(
+                                itemPlayback = null,
+                                audioStc = emptyList(),
+                                subtitleStc = emptyList(),
+                                itemId = UUID.randomUUID(),
+                                source = mockk { every { mediaStreams } returns listOf(audio(1, "jpn"), audio(2, "eng")) },
+                                videoStream = null,
+                                audioStream = StreamChoiceResult(audio(1, "jpn"), StreamChoiceReason.Unknown),
+                                subtitleStream = StreamChoiceResult(null, StreamChoiceReason.Unknown),
+                                subtitlesDisabled = false,
+                            ),
+                            onChoose = {},
+                        ),
                 )
                 LabSamples.Cards("More like this", LabSamples.posters)
             }
@@ -292,6 +342,88 @@ class LabScreenshots {
             }
         }
         save("08-search")
+    }
+
+    private fun title(
+        name: String,
+        rating: Double,
+        type: SeerrItemType = SeerrItemType.MOVIE,
+    ) = DiscoverItem(name.hashCode(), type, name, null, null, SeerrAvailability.UNKNOWN, null, null, null, null, null, voteAverage = rating, voteCount = 5000)
+
+    /** The real results under the real field: focus goes to the first film, Back leaves. */
+    private fun searchResults(
+        text: String,
+        results: LabNameResults,
+        first: String,
+        file: String,
+    ): List<Destination> {
+        val opened = mutableListOf<Destination>()
+        var left = false
+        show("Discover") {
+            Column {
+                LabSearchField(text, {}, {}, Modifier.padding(start = 8.dp, top = 18.dp))
+                LabDiscoverSearchResults(
+                    search = LabDiscoverSearch(text, DataLoadingState.Success(results)),
+                    takeFocus = true,
+                    onFocusTaken = {},
+                    onNavigate = { opened += it },
+                    onLeave = { left = true },
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        rule.onNode(isFocused() and hasAnySibling(hasText(first))).assertExists()
+        save(file, focused = false)
+        assertTrue(LabBackToTop.handle())
+        assertTrue(left)
+        return opened
+    }
+
+    @Test
+    fun searchPerson() {
+        val films = listOf("Pulp Fiction" to 8.5, "Django Unchained" to 8.2, "Inglourious Basterds" to 8.2, "Reservoir Dogs" to 8.1, "Kill Bill: Vol. 1" to 8.0, "The Hateful Eight" to 7.7, "Jackie Brown" to 7.4, "Death Proof" to 6.8)
+        val acted = listOf("From Dusk Till Dawn" to 7.1, "Desperado" to 6.9, "Four Rooms" to 6.1)
+        val person = DiscoverItem(138, SeerrItemType.PERSON, "Quentin Tarantino", null, null, SeerrAvailability.UNKNOWN, null, null, null, null, null)
+        val opened =
+            searchResults(
+                "tarantino",
+                LabNameResults(
+                    titles = emptyList(),
+                    person = LabPersonResult(person, "Director", listOf("Directed" to films.map { title(it.first, it.second) }, "Acted in" to acted.map { title(it.first, it.second) })),
+                    namesFirst = true,
+                ),
+                "Pulp Fiction",
+                "13-search-person",
+            )
+        // Down to the next row, up twice to the button next to the name
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        rule.waitForIdle()
+        rule.onNode(isFocused() and hasAnySibling(hasText("From Dusk Till Dawn"))).assertExists()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        rule.waitForIdle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        rule.waitForIdle()
+        rule.onNodeWithText("See all").assertIsFocused()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.waitForIdle()
+        assertEquals(listOf<Destination>(Destination.DiscoveredItem(person)), opened)
+    }
+
+    @Test
+    fun searchStudio() {
+        val studio = LabStudio("Disney", listOf(2), 2739)
+        searchResults(
+            "disney",
+            LabNameResults(
+                titles = emptyList(),
+                studio = LabStudioResult(studio, listOf(title("Moana", 7.6), title("Zootopia", 7.7)), listOf(title("The Mandalorian", 8.4, SeerrItemType.TV))),
+                namesFirst = true,
+                studioFirst = true,
+            ),
+            "Moana",
+            "14-search-studio",
+        )
     }
 
     /** The real Library page: a row for each library, unrated titles included. */
@@ -354,6 +486,23 @@ class LabScreenshots {
         save("11-setting-help")
     }
 
+    /** The player's right-hand buttons: the sound one says which language is playing */
+    @Test
+    fun playerAudioButton() {
+        show(null) {
+            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomEnd) {
+                CompositionLocalProvider(LocalAudioLanguage provides "Japanese") {
+                    RightPlaybackButtons(
+                        onControllerInteraction = {},
+                        onClickPlaybackDialogType = {},
+                        modifier = Modifier.focusRequester(focus),
+                    )
+                }
+            }
+        }
+        save("15-player-audio")
+    }
+
     @Test
     fun subtitleTiming() {
         show(null) {
@@ -374,6 +523,48 @@ class LabScreenshots {
             }
         }
         save("12-subtitle-timing", focused = false)
+    }
+
+    /** A series with one season in the library: the others are beside it, ready to request. */
+    @Test
+    fun missingSeasons() {
+        val images = mockk<ImageUrlService>(relaxed = true)
+        every { images.getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } returns null
+        val first = BaseItem(BaseItemDto(id = UUID.randomUUID(), name = "Season 1", type = BaseItemKind.SEASON, indexNumber = 1))
+
+        fun missing(
+            number: Int,
+            availability: SeerrAvailability,
+        ) = RequestSeason(Season(seasonNumber = number, name = "Season $number"), RequestStatus.UNKNOWN, availability, availability == SeerrAvailability.UNKNOWN)
+        var pressed: Int? = null
+        show(null) {
+            CompositionLocalProvider(LocalImageUrlService provides images, LocalButtonLabels provides true) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 48.dp)) {
+                    LabHero(LabSamples.hero, Modifier.padding(start = 8.dp), overviewLines = 0)
+                    ExpandableFaButton(R.string.lab_request_seasons, R.string.fa_download, {}, Modifier.padding(start = 8.dp).focusRequester(focus))
+                    LabSeasonEpisodes(
+                        seasons = listOf(first),
+                        seasonIndex = 0,
+                        episodes = EpisodeList.Loading,
+                        onChangeSeason = {},
+                        onOpenSeason = { _, _ -> },
+                        onLongClickSeason = { _, _ -> },
+                        onClickEpisode = {},
+                        onLongClickEpisode = { _, _ -> },
+                        missingSeasons = listOf(missing(2, SeerrAvailability.PROCESSING), missing(3, SeerrAvailability.UNKNOWN), missing(4, SeerrAvailability.UNKNOWN)),
+                        onClickMissing = { pressed = it.season.seasonNumber },
+                    )
+                }
+            }
+        }
+        rule.onNodeWithText("Season 2 · Requested").assertExists()
+        save("13-missing-seasons")
+        // A remote has no touch: focus the button, then press OK
+        rule
+            .onNode(hasRequestFocusAction() and (hasText("Season 3") or hasAnyDescendant(hasText("Season 3"))), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.runOnIdle { assertEquals(3, pressed) }
     }
 
     private fun libraryItem(

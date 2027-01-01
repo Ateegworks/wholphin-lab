@@ -98,7 +98,7 @@ object SubtitleSyncSolver {
 
     /** Subtitles known to be right measure this much early, so it is taken off */
     private const val BIAS_S = 0.10
-    private const val IN_SYNC_S = 0.2
+    internal const val IN_SYNC_S = 0.2
     private const val TOLERANCE_S = 0.3
 
     private const val MIN_PEAK = 4.0
@@ -136,6 +136,8 @@ object SubtitleSyncSolver {
     fun solve(
         cues: List<CueTime>,
         samples: List<SpeechSample>,
+        /** Smaller corrections than this are not worth making */
+        inSyncS: Double = IN_SYNC_S,
     ): SyncResult {
         val usable = samples.filter { it.values.size > 20 * HZ }.sortedBy { it.startMs }
         if (cues.size < 20 || usable.isEmpty()) return SyncResult.NoMatch
@@ -145,7 +147,7 @@ object SubtitleSyncSolver {
 
         val points = local(cues, usable, sound, match)
         if (points.size < 2 && usable.size > 3) return SyncResult.NoMatch
-        return simplify(points, usable.last().let { it.startMs / 1000.0 + it.values.size.toDouble() / HZ }, match)
+        return simplify(points, usable.last().let { it.startMs / 1000.0 + it.values.size.toDouble() / HZ }, match, inSyncS)
     }
 
     private fun normalise(values: FloatArray): FloatArray {
@@ -303,6 +305,7 @@ object SubtitleSyncSolver {
         spots: List<Spot>,
         end: Double,
         match: Match,
+        inSyncS: Double,
     ): SyncResult {
         if (spots.isEmpty()) return SyncResult.NoMatch
 
@@ -354,7 +357,7 @@ object SubtitleSyncSolver {
                 }
             val start = meanOffset - slope * meanTime
             val finish = start + slope * end
-            if (abs(start) < IN_SYNC_S && abs(finish) < IN_SYNC_S) return SyncResult.AlreadyInSync
+            if (abs(start) < inSyncS && abs(finish) < inSyncS) return SyncResult.AlreadyInSync
             return found(
                 if (abs(finish - start) < .15) {
                     listOf(0.0 to meanOffset)

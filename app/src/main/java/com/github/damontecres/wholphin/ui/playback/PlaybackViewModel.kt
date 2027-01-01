@@ -121,6 +121,7 @@ import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaSegmentType
+import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.PlayMethod
@@ -1805,5 +1806,17 @@ internal fun timedSubtitleTrack(playback: CurrentPlayback): SubtitleTrack? {
         index = stream.index,
         external = stream.isExternal,
         durationMs = source.runTimeTicks?.ticks?.inWholeMilliseconds ?: return null,
+        references = if (stream.isExternal) referenceSubtitles(source.mediaStreams.orEmpty()) else emptyList(),
     )
 }
+
+private val notDialogue = Regex("sign|song|forced|commentary", RegexOption.IGNORE_CASE)
+
+/** Text subtitles inside the video file that cover all dialogue, English first */
+internal fun referenceSubtitles(streams: List<MediaStream>): List<Int> =
+    streams
+        .filter { it.type == MediaStreamType.SUBTITLE && it.isTextSubtitleStream && !it.isExternal && !it.isForced }
+        .filterNot { notDialogue.containsMatchIn(it.title.orEmpty()) }
+        .sortedByDescending { it.language == "eng" }
+        .map { it.index }
+        .take(2)

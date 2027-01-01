@@ -12,10 +12,13 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
+import org.jellyfin.sdk.model.api.MediaStream
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -106,7 +109,7 @@ class SubtitleTimingControllerTest {
     fun `automatic sync runs once per file and is saved`() =
         runTest {
             val timing = SubtitleTiming(listOf(TimingPoint(0, 2_000), TimingPoint(600_000, -3_000)), automatic = true)
-            coEvery { service.analyse(any(), any(), any(), any(), any()) } returns SyncResult.Found(timing)
+            coEvery { service.analyse(any(), any(), any(), any(), any(), any(), any()) } returns SyncResult.Found(timing)
             val first = controller()
             first.onTrack(track, automatic = true)
             advanceTimeBy(10_000)
@@ -116,13 +119,13 @@ class SubtitleTimingControllerTest {
             second.onTrack(track, automatic = true)
             advanceTimeBy(10_000)
             assertEquals(timing, second.state.value.timing)
-            coVerify(exactly = 1) { service.analyse(any(), any(), any(), any(), any()) }
+            coVerify(exactly = 1) { service.analyse(any(), any(), any(), any(), any(), any(), any()) }
         }
 
     @Test
     fun `subtitles that do not match stay as they are`() =
         runTest {
-            coEvery { service.analyse(any(), any(), any(), any(), any()) } returns SyncResult.NoMatch
+            coEvery { service.analyse(any(), any(), any(), any(), any(), any(), any()) } returns SyncResult.NoMatch
             val controller = controller()
             controller.onTrack(track, automatic = true)
             advanceTimeBy(10_000)
@@ -140,4 +143,56 @@ class SubtitleTimingControllerTest {
             coVerify(exactly = 0) { service.subtitle(any(), any(), any()) }
             verify(exactly = 0) { service.save(any(), any()) }
         }
+
+    @Test
+    fun `timing from the sound shows while the server still reads the video and is not saved`() =
+        runTest {
+            val early = SubtitleTiming(listOf(TimingPoint(0, 700)), automatic = true)
+            val final = SubtitleTiming(listOf(TimingPoint(0, 300), TimingPoint(300_000, 300), TimingPoint(300_001, 1_200)), automatic = true)
+            coEvery { service.analyse(any(), any(), any(), any(), listOf(2), any(), any()) } coAnswers {
+                arg<(SubtitleTiming) -> Unit>(5)(early)
+                delay(60_000)
+                SyncResult.Found(final)
+            }
+            val controller = controller()
+            controller.onTrack(track.copy(references = listOf(2)), automatic = true)
+            advanceTimeBy(10_000)
+            assertEquals(early, controller.state.value.timing)
+            assertTrue(controller.state.value.active)
+            assertTrue(saved.isEmpty())
+            advanceTimeBy(60_000)
+            assertEquals(final, controller.state.value.timing)
+            assertEquals(listOf(final), saved.values.toList())
+        }
+
+    @Test
+    fun `reference subtitles are inside the video, hold all dialogue, English first`() {
+        fun subtitle(
+            index: Int,
+            language: String,
+            title: String? = null,
+            external: Boolean = false,
+            forced: Boolean = false,
+            text: Boolean = true,
+        ) = mockk<MediaStream> {
+            every { type } returns MediaStreamType.SUBTITLE
+            every { this@mockk.index } returns index
+            every { this@mockk.language } returns language
+            every { this@mockk.title } returns title
+            every { isExternal } returns external
+            every { isForced } returns forced
+            every { isTextSubtitleStream } returns text
+        }
+        val streams =
+            listOf(
+                subtitle(0, "ara", external = true),
+                subtitle(3, "ger"),
+                subtitle(4, "eng", title = "Signs & Songs"),
+                subtitle(5, "eng", forced = true),
+                subtitle(6, "eng", text = false),
+                subtitle(7, "eng"),
+                subtitle(8, "fre"),
+            )
+        assertEquals(listOf(7, 3), referenceSubtitles(streams))
+    }
 }

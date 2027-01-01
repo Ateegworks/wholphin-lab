@@ -73,6 +73,8 @@ class SubtitleText(
             .filter { line -> line.cues.any { it.text?.let(::isSpoken) == true } }
             .map { CueTime(it.startMs, it.endMs) }
 
+    fun times(): List<CueTime> = lines.map { CueTime(it.startMs, it.endMs) }
+
     companion object {
         private val notSpoken = Regex("\\[[^]]*]|\\([^)]*\\)|♪.*")
 
@@ -102,6 +104,9 @@ class SubtitleSyncService
     ) {
         private val client = okHttpClient.newBuilder().readTimeout(90, TimeUnit.SECONDS).build()
 
+        /** The server reads the whole video once to take out its subtitles, which takes minutes for a big film */
+        private val patientClient = client.newBuilder().readTimeout(10, TimeUnit.MINUTES).build()
+
         private val store by lazy { context.getSharedPreferences("lab_subtitle_timing", Context.MODE_PRIVATE) }
 
         fun load(key: String): SubtitleTiming? =
@@ -112,19 +117,28 @@ class SubtitleSyncService
                     Timber.w(ex, "Unreadable subtitle timing")
                     null
                 }
-            }
+            }?.takeUnless { it.outdated }
 
         fun save(
             key: String,
             timing: SubtitleTiming?,
         ) {
-            store.edit().apply { if (timing == null) remove(key) else putString(key, Json.encodeToString(timing)) }.apply()
+            store.edit().apply { if (timing == null) remove(key) else putString(key, Json.encodeToString(timing.stamped())) }.apply()
         }
+
+        private fun SubtitleTiming.stamped() = if (automatic) copy(version = SubtitleTiming.VERSION) else this
 
         suspend fun subtitle(
             itemId: UUID,
             sourceId: String,
             index: Int,
+        ): SubtitleText = subtitle(itemId, sourceId, index, client)
+
+        private suspend fun subtitle(
+            itemId: UUID,
+            sourceId: String,
+            index: Int,
+            client: OkHttpClient,
         ): SubtitleText {
             val url = url("Videos/$itemId/$sourceId/Subtitles/$index/0/Stream.srt").build()
             val bytes =
@@ -137,14 +151,62 @@ class SubtitleSyncService
             return withContext(WholphinDispatchers.Default) { SubtitleText.parse(bytes) }
         }
 
-        /** Listens to samples across the video. [onProgress] gets 0..1. */
+        /**
+         * Listens to samples across the video and compares with the subtitles inside it, if [references] has any.
+         * [onProgress] gets 0..1. [onEarly] gets the timing from the sound alone when the rest takes longer.
+         */
         suspend fun analyse(
             itemId: UUID,
             sourceId: String,
             durationMs: Long,
             subtitle: SubtitleText,
+            references: List<Int>,
+            onEarly: (SubtitleTiming) -> Unit,
             onProgress: (Float) -> Unit,
         ): SyncResult =
+            coroutineScope {
+                val reference = async { reference(itemId, sourceId, subtitle, references) }
+                val samples =
+                    try {
+                        samples(itemId, sourceId, durationMs, onProgress)
+                    } catch (ex: IOException) {
+                        // Subtitles inside the video are enough by themselves
+                        reference.await()?.let { return@coroutineScope SyncResult.Found(it) }
+                        throw ex
+                    }
+                val dialogue = subtitle.dialogue()
+                val alone = withContext(WholphinDispatchers.Default) { SubtitleSyncSolver.solve(dialogue, samples) }
+                if (reference.isActive && alone is SyncResult.Found) onEarly(alone.timing)
+                val inside = reference.await() ?: return@coroutineScope alone
+                withContext(WholphinDispatchers.Default) { SubtitleReferenceMatcher.solve(dialogue, inside, samples, alone) }
+            }
+
+        /** Timing from the first subtitle inside the video that belongs to the same dialogue, or null */
+        private suspend fun reference(
+            itemId: UUID,
+            sourceId: String,
+            subtitle: SubtitleText,
+            references: List<Int>,
+        ): SubtitleTiming? {
+            for (index in references) {
+                try {
+                    val inside = subtitle(itemId, sourceId, index, patientClient)
+                    withContext(WholphinDispatchers.Default) {
+                        SubtitleReferenceMatcher.match(subtitle.times(), inside.times())
+                    }?.let { return it }
+                } catch (ex: IOException) {
+                    Timber.w(ex, "Subtitle %s inside the video not read", index)
+                }
+            }
+            return null
+        }
+
+        private suspend fun samples(
+            itemId: UUID,
+            sourceId: String,
+            durationMs: Long,
+            onProgress: (Float) -> Unit,
+        ): List<SpeechSample> =
             coroutineScope {
                 val starts = SubtitleSyncSolver.plan(durationMs)
                 val done = AtomicInteger()
@@ -166,7 +228,7 @@ class SubtitleSyncService
                         }.awaitAll()
                         .filterNotNull()
                 if (samples.size < starts.size / 2) throw IOException("Only ${samples.size} of ${starts.size} sound samples arrived")
-                withContext(WholphinDispatchers.Default) { SubtitleSyncSolver.solve(subtitle.dialogue(), samples) }
+                samples
             }
 
         private suspend fun sample(

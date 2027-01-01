@@ -94,6 +94,7 @@ fun ExpandablePlayButtons(
     buttonOnFocusChanged: (FocusState) -> Unit,
     modifier: Modifier = Modifier,
     afterPlay: (@Composable (Modifier) -> Unit)? = null,
+    audioButton: (@Composable (Modifier) -> Unit)? = null,
 ) = CompositionLocalProvider(LocalButtonLabels provides true) {
     val resources = LocalResources.current
     val firstFocus = remember { FocusRequester() }
@@ -144,6 +145,9 @@ fun ExpandablePlayButtons(
 
         if (afterPlay != null) {
             item("after_play") { afterPlay(Modifier.onFocusChanged(buttonOnFocusChanged)) }
+        }
+        if (audioButton != null) {
+            item("audio") { audioButton(Modifier.onFocusChanged(buttonOnFocusChanged)) }
         }
         if (trailers != null) {
             item("trailers") {

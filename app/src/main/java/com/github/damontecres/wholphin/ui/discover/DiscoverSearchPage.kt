@@ -96,7 +96,7 @@ class DiscoverSearchViewModel
                             .map { seerrService.createDiscoverItem(it) }
                             .filter { it.type == SeerrItemType.MOVIE || it.type == SeerrItemType.TV }
                     Timber.v("Seerr search complete: %s results", results.size)
-                    seerrResults.value = SearchResult.SuccessSeerr(results)
+                    seerrResults.value = SearchResult.SuccessSeerr(com.github.damontecres.wholphin.ui.lab.LabNameResults(results))
                 } catch (ex: CancellationException) {
                     throw ex
                 } catch (ex: Exception) {

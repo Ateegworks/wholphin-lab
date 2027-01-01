@@ -5247,7 +5247,7 @@ paths:
         - in: query
           name: studio
           schema:
-            type: integer
+            type: string
             example: 1
         - in: query
           name: keywords

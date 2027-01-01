@@ -22,7 +22,12 @@ data class SubtitleTiming(
     val points: List<TimingPoint> = emptyList(),
     /** True when the points came from the automatic sync and were not edited since */
     val automatic: Boolean = false,
+    /** The [VERSION] of the automatic sync that made or left this, 0 for lab-17 and for timing set by hand */
+    val version: Int = 0,
 ) {
+    /** Made by an older automatic sync and never edited, so worth doing again */
+    val outdated: Boolean get() = automatic && version < VERSION
+
     val isZero: Boolean get() = points.all { it.offsetMs == 0L }
 
     fun offsetAt(videoMs: Long): Long {
@@ -41,6 +46,14 @@ data class SubtitleTiming(
 
     /** The time inside the subtitle file that belongs on screen at [videoMs] */
     fun subtitleTime(videoMs: Long): Long = videoMs - offsetAt(videoMs)
+
+    /** When lines of the file appear in the video. The shift is set by the video time, so it is looked up twice. */
+    internal fun move(lines: List<CueTime>): List<CueTime> =
+        lines
+            .map {
+                val offset = offsetAt(it.startMs + offsetAt(it.startMs))
+                CueTime(it.startMs + offset, it.endMs + offset)
+            }.sortedBy { it.startMs }
 
     /** Moves the subtitles by the same amount everywhere */
     fun shiftAll(
@@ -71,6 +84,9 @@ data class SubtitleTiming(
     }
 
     companion object {
+        /** Raise when the automatic sync gets better, to run it again on files it did before */
+        const val VERSION = 1
+
         /** Two points closer than this describe the same part of the video */
         const val MIN_GAP_MS = 3 * 60_000L
 

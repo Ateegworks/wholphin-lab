@@ -7,7 +7,12 @@ import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
 import com.github.damontecres.wholphin.ui.lab.LabWatchLaterButton
 import com.github.damontecres.wholphin.ui.lab.labTmdbId
 import com.github.damontecres.wholphin.ui.lab.labSeerrType
+import com.github.damontecres.wholphin.ui.lab.LabRequestSeasonsDialog
 import com.github.damontecres.wholphin.ui.lab.LabSeasonEpisodes
+import com.github.damontecres.wholphin.ui.lab.LabSeasonRequestState
+import com.github.damontecres.wholphin.ui.lab.canDownload
+import com.github.damontecres.wholphin.ui.lab.labSeasonRequestViewModel
+import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
 import com.github.damontecres.wholphin.ui.lab.LAB_CARDS
 import com.github.damontecres.wholphin.ui.lab.LabDetailTitle
 import android.content.res.Resources
@@ -98,6 +103,7 @@ import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.LocationType
 import org.jellyfin.sdk.model.serializer.toUUID
 import java.util.UUID
 import kotlin.time.Duration
@@ -200,6 +206,13 @@ fun SeriesDetails(
             }
             val series = st.data
             val played = series.data.userData?.played ?: false
+            val tmdbId = series.labTmdbId()
+            val seasonRequests = tmdbId?.let { labSeasonRequestViewModel(it) }
+            val seasonRequestState = seasonRequests?.state?.collectAsState()?.value ?: LabSeasonRequestState()
+            var showRequestSeasons by remember { mutableStateOf(false) }
+            if (showRequestSeasons && tmdbId != null) {
+                LabRequestSeasonsDialog(tmdbId, series.title ?: "", onDismissRequest = { showRequestSeasons = false })
+            }
             SeriesDetailsContent(
                 preferences = preferences,
                 series = series,
@@ -283,6 +296,16 @@ fun SeriesDetails(
                     showContextMenu = it
                 },
                 actions = contextActions,
+                seasonRequests = seasonRequestState,
+                onRequestSeasons = { showRequestSeasons = true },
+                onClickMissingSeason = { season ->
+                    val number = season.season.seasonNumber
+                    if (season.canDownload && number != null) {
+                        seasonRequests?.requestSeason(number)
+                    } else {
+                        showRequestSeasons = true
+                    }
+                },
             )
             if (showWatchConfirmation) {
                 ConfirmDialog(
@@ -375,7 +398,19 @@ fun SeriesDetailsContent(
     discoverSeries: DiscoverItem?,
     onClickDiscoverSeries: () -> Unit,
     modifier: Modifier = Modifier,
+    seasonRequests: LabSeasonRequestState = LabSeasonRequestState(),
+    onRequestSeasons: () -> Unit = {},
+    onClickMissingSeason: (RequestSeason) -> Unit = {},
 ) {
+    val missingSeasons =
+        remember(seasonRequests, seasons, seasons.size) {
+            val inLibrary =
+                seasons
+                    .filter { it?.data?.locationType != LocationType.VIRTUAL }
+                    .mapNotNull { it?.data?.indexNumber }
+                    .toSet()
+            seasonRequests.missing(inLibrary)
+        }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -451,6 +486,14 @@ fun SeriesDetailsContent(
                             }
                         series.labTmdbId()?.let { tmdbId ->
                             LabWatchLaterButton(tmdbId, series.labSeerrType(), series.title, showHeader)
+                        }
+                        if (missingSeasons.any { it.canDownload }) {
+                            ExpandableFaButton(
+                                title = R.string.lab_request_seasons,
+                                iconStringRes = R.string.fa_download,
+                                onClick = onRequestSeasons,
+                                modifier = showHeader,
+                            )
                         }
                         TrailerButton(
                             trailers = trailers,
@@ -567,6 +610,11 @@ fun SeriesDetailsContent(
                         onLongClickEpisode = { index, episode ->
                             position = SEASONS_ROW
                             onLongClickItem.invoke(index, episode)
+                        },
+                        missingSeasons = missingSeasons,
+                        onClickMissing = {
+                            position = SEASONS_ROW
+                            onClickMissingSeason.invoke(it)
                         },
                         modifier =
                             Modifier

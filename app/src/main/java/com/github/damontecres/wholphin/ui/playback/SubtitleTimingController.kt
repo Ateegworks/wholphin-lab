@@ -26,6 +26,8 @@ data class SubtitleTrack(
     val index: Int,
     val external: Boolean,
     val durationMs: Long,
+    /** Text subtitles inside the video file that can show where the dialogue is, best first */
+    val references: List<Int> = emptyList(),
 )
 
 enum class SubtitleSyncStatus {
@@ -142,9 +144,15 @@ class SubtitleTimingController(
                     val loaded = text ?: service.subtitle(current.itemId, current.sourceId, current.index).also { text = it }
                     _state.update { it.copy(status = SubtitleSyncStatus.LISTENING) }
                     val result =
-                        service.analyse(current.itemId, current.sourceId, current.durationMs, loaded) { progress ->
-                            _state.update { it.copy(progress = progress) }
-                        }
+                        service.analyse(
+                            current.itemId,
+                            current.sourceId,
+                            current.durationMs,
+                            loaded,
+                            current.references,
+                            // Good enough to watch with while the server still reads a big file; not saved yet
+                            onEarly = { early -> if (_state.value.timing.isZero) apply(early) },
+                        ) { progress -> _state.update { it.copy(progress = progress) } }
                     Timber.i("Subtitle sync: %s", result)
                     when (result) {
                         is SyncResult.Found -> {
