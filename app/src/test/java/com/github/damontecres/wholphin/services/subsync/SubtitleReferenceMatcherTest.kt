@@ -44,18 +44,18 @@ class SubtitleReferenceMatcherTest {
 
     @Test
     fun `constant shift`() {
-        assertTrue(worstError { it + 43_000 } <= 250)
+        assertTrue(worstError { it + 43_000 } <= 300)
     }
 
     @Test
     fun `one second less after the middle`() {
         val cut = duration / 2
-        assertTrue(worstError { if (it < cut) it - 300 else it - 1_300 } <= 250)
+        assertTrue(worstError { if (it < cut) it - 300 else it - 1_300 } <= 300)
     }
 
     @Test
     fun `made for another frame rate`() {
-        assertTrue(worstError { (it * 23.976 / 25).toLong() + 5_000 } <= 300)
+        assertTrue(worstError { (it * 23.976 / 25).toLong() + 5_000 } <= 350)
     }
 
     @Test

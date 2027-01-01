@@ -64,7 +64,8 @@ object SubtitleReferenceMatcher {
         val rough = moments.map { (it.startMs * ratio).roundToLong() + shift }
         val starts = LongArray(target.size) { target[it].startMs }
         val groups = withoutStrays(refine(groups(moments, rough, target), rough, starts), rough)
-        val points = points(groups, rough, starts).map { (time, extra) -> TimingPoint(time + extra, time + extra - ((time - shift) / ratio).roundToLong()) }
+        val points =
+            points(groups, rough, starts).map { (video, extra) -> TimingPoint(video, video - ((video - extra - shift) / ratio).roundToLong()) }
         val close = rough.count { abs(nearest(starts, it + shiftAt(groups, it))) <= CLOSE }
         val quality = Quality(lead, close / moments.size.toDouble())
         report(quality)
@@ -133,13 +134,16 @@ object SubtitleReferenceMatcher {
         }
     }
 
-    /** Group shifts as points. At a cut the shift changes at once, at the line where that fits best. */
+    /**
+     * Group shifts at times in the video. At a cut the shift changes at once, at the line where that fits best and not
+     * after that line has to appear.
+     */
     private fun points(
         groups: List<Pair<Long, Long>>,
         rough: List<Long>,
         starts: LongArray,
     ): List<Pair<Long, Long>> {
-        val out = arrayListOf(groups.first())
+        val out = arrayListOf(0L to groups.first().second)
         for ((a, b) in groups.zipWithNext()) {
             if (abs(a.second - b.second) >= CUT) {
                 val near = rough.filter { it in a.first - GROUP_HALF..b.first + GROUP_HALF }
@@ -155,12 +159,17 @@ object SubtitleReferenceMatcher {
                     }
                 }
                 val at = if (split < near.size) near[split] else b.first
-                while (out.size > 1 && out.last().first >= at) out.removeAt(out.lastIndex)
-                out += (at - 2) to a.second
-                out += (at - 1) to b.second
+                val step = at + min(a.second, b.second)
+                while (out.size > 1 && out.last().first >= step - 2) out.removeAt(out.lastIndex)
+                out += (step - 2) to a.second
+                out += (step - 1) to b.second
             }
-            if (b.first > out.last().first) out += b
+            val video = b.first + b.second
+            if (video > out.last().first) out += video to b.second
         }
+        // The shift stays the same after the last group, also when the lines are stretched
+        val end = rough.last() + groups.last().second
+        if (end > out.last().first) out += end to groups.last().second
         return out
     }
 
