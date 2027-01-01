@@ -14,6 +14,7 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
 import com.github.damontecres.wholphin.ui.data.ChooseVersionParams
+import com.github.damontecres.wholphin.ui.lab.labAudioButton
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.extensions.ticks
 import kotlin.time.Duration
@@ -30,6 +31,7 @@ fun FocusedEpisodeFooter(
     canDelete: Boolean,
     onConfirmDelete: () -> Unit,
     onChooseVersion: (MediaSourceInfo) -> Unit,
+    onChooseAudio: (Int) -> Unit,
     modifier: Modifier = Modifier,
     buttonOnFocusChanged: (FocusState) -> Unit = {},
 ) {
@@ -55,6 +57,7 @@ fun FocusedEpisodeFooter(
             trailerOnClick = {},
             canDelete = canDelete,
             onConfirmDelete = onConfirmDelete,
+            audioButton = labAudioButton(chosenStreams?.takeIf { it.itemId == ep.id }, onChooseAudio),
             chooseVersionParams =
                 remember(chosenStreams, ep, onChooseVersion) {
                     ChooseVersionParams(

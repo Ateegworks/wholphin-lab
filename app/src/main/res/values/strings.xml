@@ -996,6 +996,7 @@
     <string name="lab_library_empty">No films or series in your library yet</string>
     <string name="lab_prefer_imax">Prefer IMAX version</string>
     <string name="lab_prefer_imax_on">Plays the IMAX version automatically when a title has one</string>
+    <string name="lab_audio_button">Audio: %1$s</string>
     <string name="lab_audio">Audio (Sahra)</string>
     <string name="lab_smart_downmix">Smart 5.1 to stereo</string>
     <string name="lab_smart_downmix_on">Keeps the centre (voices) clear and folds surround and LFE in for stereo + subwoofer</string>

@@ -150,6 +150,18 @@ fun PlaybackDialog(
         PlaybackDialogType.SETTINGS -> {
             val options =
                 buildList {
+                    if (settings.audioStreams.isNotEmpty()) {
+                        add(
+                            BottomDialogItem(
+                                data = PlaybackDialogType.AUDIO,
+                                headline = stringResource(R.string.audio),
+                                supporting =
+                                    settings.audioStreams
+                                        .firstOrNull { it.index == settings.audioIndex }
+                                        ?.let { it.streamTitle ?: it.displayTitle },
+                            ),
+                        )
+                    }
                     add(
                         BottomDialogItem(
                             data = PlaybackDialogType.PLAYBACK_SPEED,

@@ -43,9 +43,13 @@ import androidx.compose.ui.test.hasRequestFocusAction
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.api.seerr.model.Season
+import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.RequestStatus
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
+import com.github.damontecres.wholphin.services.StreamChoiceReason
+import com.github.damontecres.wholphin.services.StreamChoiceResult
+import com.github.damontecres.wholphin.services.audio
 import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
 import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
 import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
@@ -70,7 +74,10 @@ import com.github.damontecres.wholphin.ui.lab.LabStudio
 import com.github.damontecres.wholphin.ui.lab.LabStudioResult
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.ui.lab.LocalAudioLanguage
+import com.github.damontecres.wholphin.ui.lab.labAudioButton
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.overlay.RightPlaybackButtons
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.ui.lab.LabChip
 import com.github.damontecres.wholphin.ui.lab.LabChipRow
@@ -270,6 +277,21 @@ class LabScreenshots {
                     buttonOnFocusChanged = {},
                     modifier = Modifier.focusRequester(focus),
                     afterPlay = { LabButton("Watch later", {}, it) },
+                    audioButton =
+                        labAudioButton(
+                            ChosenStreams(
+                                itemPlayback = null,
+                                audioStc = emptyList(),
+                                subtitleStc = emptyList(),
+                                itemId = UUID.randomUUID(),
+                                source = mockk { every { mediaStreams } returns listOf(audio(1, "jpn"), audio(2, "eng")) },
+                                videoStream = null,
+                                audioStream = StreamChoiceResult(audio(1, "jpn"), StreamChoiceReason.Unknown),
+                                subtitleStream = StreamChoiceResult(null, StreamChoiceReason.Unknown),
+                                subtitlesDisabled = false,
+                            ),
+                            onChoose = {},
+                        ),
                 )
                 LabSamples.Cards("More like this", LabSamples.posters)
             }
@@ -462,6 +484,23 @@ class LabScreenshots {
             }
         }
         save("11-setting-help")
+    }
+
+    /** The player's right-hand buttons: the sound one says which language is playing */
+    @Test
+    fun playerAudioButton() {
+        show(null) {
+            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomEnd) {
+                CompositionLocalProvider(LocalAudioLanguage provides "Japanese") {
+                    RightPlaybackButtons(
+                        onControllerInteraction = {},
+                        onClickPlaybackDialogType = {},
+                        modifier = Modifier.focusRequester(focus),
+                    )
+                }
+            }
+        }
+        save("15-player-audio")
     }
 
     @Test

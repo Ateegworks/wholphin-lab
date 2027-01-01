@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -75,6 +76,7 @@ import com.github.damontecres.wholphin.ui.components.SelectedLeadingContent
 import com.github.damontecres.wholphin.ui.components.TextButton
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
+import com.github.damontecres.wholphin.ui.lab.LocalAudioLanguage
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
 import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
 import com.github.damontecres.wholphin.ui.seekBack
@@ -381,6 +383,7 @@ fun RightPlaybackButtons(
         PlaybackFaButton(
             enabled = true,
             iconRes = R.string.fa_volume_high,
+            label = LocalAudioLanguage.current,
             onClick = {
                 onControllerInteraction.invoke()
                 onClickPlaybackDialogType.invoke(PlaybackDialogType.AUDIO)
@@ -514,6 +517,7 @@ fun PlaybackFaButton(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     textColor: Color = Color.Unspecified,
+    label: String? = null,
 ) {
     val selectedColor = MaterialTheme.colorScheme.border
     Button(
@@ -529,7 +533,7 @@ fun PlaybackFaButton(
         interactionSource = interactionSource,
         modifier =
             modifier
-                .size(36.dp, 36.dp)
+                .then(if (label == null) Modifier.size(36.dp, 36.dp) else Modifier.height(36.dp))
                 .onFocusChanged { onControllerInteraction.invoke() },
     ) {
         Text(
@@ -547,9 +551,19 @@ fun PlaybackFaButton(
                 },
             modifier =
                 Modifier
-                    .fillMaxWidth()
+                    .then(if (label == null) Modifier.fillMaxWidth() else Modifier.padding(horizontal = 6.dp))
                     .align(Alignment.CenterVertically),
         )
+        if (label != null) {
+            Text(
+                text = label,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .padding(end = 6.dp)
+                        .align(Alignment.CenterVertically),
+            )
+        }
     }
 }
 
