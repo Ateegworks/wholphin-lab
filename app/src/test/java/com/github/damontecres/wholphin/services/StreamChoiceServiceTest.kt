@@ -970,6 +970,7 @@ private fun runTest(input: TestInput) {
         StreamChoiceService(
             mockServerRepo(input.userAudioLang, input.userSubtitleMode, input.userSubtitleLang),
             mockk<SeriesTrackChoiceDao>(),
+            mockk(),
         )
     val result =
         service.chooseSubtitleStream(

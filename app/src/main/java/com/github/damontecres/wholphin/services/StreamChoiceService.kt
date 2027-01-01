@@ -43,6 +43,7 @@ class StreamChoiceService
     constructor(
         private val serverRepository: ServerRepository,
         private val seriesTrackChoiceDao: SeriesTrackChoiceDao,
+        private val originalAudioService: OriginalAudioService,
     ) {
         private val userConfig: UserConfiguration? get() = serverRepository.currentUserDto?.configuration
 
@@ -151,18 +152,38 @@ class StreamChoiceService
             val stc = stc ?: getSeriesTrackChoices(item, SeriesTrackChoiceType.AUDIO)
             return source.mediaStreams?.letNotEmpty { streams ->
                 val candidates = streams.filter { it.type == MediaStreamType.AUDIO }
-                chooseAudioStream(candidates, itemPlayback, stc, prefs)
+                chooseAudioStream(candidates, itemPlayback, stc, prefs, lookUpOriginalAudio(source, item, itemPlayback, prefs))
             }
         }
 
         /**
+         * Sahra: what the title's original sound is, only asked from the server when it decides something
+         *
+         * @return null if the user does not prefer the original language
+         */
+        suspend fun lookUpOriginalAudio(
+            source: MediaSourceInfo,
+            item: BaseItemDto,
+            itemPlayback: ItemPlayback?,
+            prefs: UserPreferences,
+        ): OriginalAudio? {
+            if (!getPreferredLanguage(MediaStreamType.AUDIO, prefs, userConfig).equals(ORIGINAL_LANGUAGE, true)) return null
+            val tracks = source.mediaStreams.orEmpty().count { it.type == MediaStreamType.AUDIO }
+            if (tracks < 2 || itemPlayback?.audioIndexEnabled == true) return OriginalAudio()
+            return originalAudioService.get(item, source.id)
+        }
+
+        /**
          * Returns the audio stream that should play
+         *
+         * @param original from [lookUpOriginalAudio]
          */
         fun chooseAudioStream(
             candidates: List<MediaStream>,
             itemPlayback: ItemPlayback?,
             stc: List<SeriesTrackChoice>,
             prefs: UserPreferences,
+            original: OriginalAudio? = null,
         ): StreamChoiceResult =
             if (itemPlayback?.audioIndexEnabled == true) {
                 candidates.firstOrNull { it.index == itemPlayback.audioIndex } with
@@ -176,11 +197,11 @@ class StreamChoiceService
                     null with StreamChoiceReason.from(first)
                 } else if (result.isEmpty() && stc.size > 1) {
                     // SeriesTrackChoice did not apply to any streams, but there are more options
-                    chooseAudioStream(candidates, itemPlayback, stc.subList(1, stc.size), prefs)
+                    chooseAudioStream(candidates, itemPlayback, stc.subList(1, stc.size), prefs, original)
                 } else if (result.isEmpty()) {
                     // SeriesTrackChoice did not apply to any streams, so use regular selection logic
                     Timber.v("No audio STC applied")
-                    chooseAudioStream(candidates, itemPlayback, emptyList(), prefs)
+                    chooseAudioStream(candidates, itemPlayback, emptyList(), prefs, original)
                 } else {
                     // Otherwise, use the best scored stream
                     Timber.v("Using audio STC from %s", first.parentId)
@@ -189,7 +210,10 @@ class StreamChoiceService
             } else {
                 val audioLanguage = getPreferredLanguage(MediaStreamType.AUDIO, prefs, userConfig)
                 val stream =
-                    if (audioLanguage.isNotNullOrBlank()) {
+                    if (audioLanguage.equals(ORIGINAL_LANGUAGE, true)) {
+                        // Not a language code, so it must never be compared with the tracks
+                        chooseOriginalAudio(candidates, original ?: OriginalAudio())
+                    } else if (audioLanguage.isNotNullOrBlank()) {
                         val sorted =
                             candidates.sortedWith(compareBy<MediaStream> { it.language }.thenByDescending { it.channels })
                         sorted.firstOrNull { it.language == audioLanguage && it.isDefault }

@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.UUIDSerializer
@@ -311,6 +312,14 @@ fun SeriesOverview(
                 canDelete = { viewModel.canDelete(it, preferences.appPreferences) },
                 onConfirmDelete = viewModel::deleteItem,
                 onChooseVersion = contextActions.onChooseVersion,
+                onChooseAudio = { ep, trackIndex ->
+                    viewModel.saveTrackSelection(
+                        ep,
+                        chosenStreams?.itemPlayback,
+                        trackIndex,
+                        MediaStreamType.AUDIO,
+                    )
+                },
                 modifier = modifier,
             )
         }

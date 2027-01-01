@@ -74,7 +74,7 @@ class ItemPlaybackRepository
          *
          * This will be either the explicit choice from the provided [ItemPlayback] & [SeriesTrackChoice] or the default choices if they are null
          */
-        fun getChosenItemFromPlayback(
+        private suspend fun getChosenItemFromPlayback(
             item: BaseItem,
             itemPlayback: ItemPlayback?,
             audioStc: List<SeriesTrackChoice>,
@@ -101,6 +101,7 @@ class ItemPlaybackRepository
                         itemPlayback = itemPlayback,
                         stc = audioStc,
                         prefs = prefs,
+                        original = streamChoiceService.lookUpOriginalAudio(source, item.data, itemPlayback, prefs),
                     )
                 val subtitleStream =
                     streamChoiceService.chooseSubtitleStream(

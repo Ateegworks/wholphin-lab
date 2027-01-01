@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -43,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -58,6 +60,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.tv.material3.ClickableSurfaceColors
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
@@ -66,7 +69,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.tv.material3.surfaceColorAtElevation
 import com.github.damontecres.wholphin.R
-import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.PreviewTvSpec
@@ -75,12 +77,12 @@ import com.github.damontecres.wholphin.ui.components.SelectedLeadingContent
 import com.github.damontecres.wholphin.ui.components.TextButton
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
+import com.github.damontecres.wholphin.ui.lab.LocalAudioLanguage
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
 import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.skipStringRes
-import com.github.damontecres.wholphin.ui.theme.LocalTheme
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.ExceptionHandler
@@ -381,6 +383,7 @@ fun RightPlaybackButtons(
         PlaybackFaButton(
             enabled = true,
             iconRes = R.string.fa_volume_high,
+            label = LocalAudioLanguage.current,
             onClick = {
                 onControllerInteraction.invoke()
                 onClickPlaybackDialogType.invoke(PlaybackDialogType.AUDIO)
@@ -465,6 +468,20 @@ fun PlaybackButtons(
     }
 }
 
+/** Light icons over the picture, dark ones when the focused button itself is light */
+@Composable
+private fun playbackButtonColors(focusedColor: Color): ClickableSurfaceColors {
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onFocused = if (focusedColor.luminance() > .5f) Color.Black else onSurface
+    return ClickableSurfaceDefaults.colors(
+        containerColor = AppColors.TransparentBlack25,
+        contentColor = onSurface,
+        focusedContainerColor = focusedColor,
+        focusedContentColor = onFocused,
+        pressedContentColor = onFocused,
+    )
+}
+
 @Composable
 fun PlaybackButton(
     @DrawableRes iconRes: Int,
@@ -480,10 +497,7 @@ fun PlaybackButton(
         onClick = onClick,
 //        shape = ButtonDefaults.shape(CircleShape),
         colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = AppColors.TransparentBlack25,
-                focusedContainerColor = selectedColor,
-            ),
+            playbackButtonColors(selectedColor),
         contentPadding = PaddingValues(4.dp),
         interactionSource = interactionSource,
         modifier =
@@ -495,12 +509,7 @@ fun PlaybackButton(
             modifier = Modifier.fillMaxSize(),
             painter = painterResource(iconRes),
             contentDescription = "",
-            tint =
-                if (LocalTheme.current == AppThemeColors.OLED_BLACK) {
-                    LocalContentColor.current
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+            tint = LocalContentColor.current,
         )
     }
 }
@@ -514,6 +523,7 @@ fun PlaybackFaButton(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     textColor: Color = Color.Unspecified,
+    label: String? = null,
 ) {
     val selectedColor = MaterialTheme.colorScheme.border
     Button(
@@ -521,15 +531,12 @@ fun PlaybackFaButton(
         onClick = onClick,
 //        shape = ButtonDefaults.shape(CircleShape),
         colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = AppColors.TransparentBlack25,
-                focusedContainerColor = selectedColor,
-            ),
+            playbackButtonColors(selectedColor),
         contentPadding = PaddingValues(4.dp),
         interactionSource = interactionSource,
         modifier =
             modifier
-                .size(36.dp, 36.dp)
+                .then(if (label == null) Modifier.size(36.dp, 36.dp) else Modifier.height(36.dp))
                 .onFocusChanged { onControllerInteraction.invoke() },
     ) {
         Text(
@@ -540,16 +547,24 @@ fun PlaybackFaButton(
             color =
                 if (textColor.isSpecified) {
                     textColor
-                } else if (LocalTheme.current == AppThemeColors.OLED_BLACK) {
-                    LocalContentColor.current
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    LocalContentColor.current
                 },
             modifier =
                 Modifier
-                    .fillMaxWidth()
+                    .then(if (label == null) Modifier.fillMaxWidth() else Modifier.padding(horizontal = 6.dp))
                     .align(Alignment.CenterVertically),
         )
+        if (label != null) {
+            Text(
+                text = label,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .padding(end = 6.dp)
+                        .align(Alignment.CenterVertically),
+            )
+        }
     }
 }
 
