@@ -264,13 +264,14 @@ class LabScreenshots {
     @Test
     fun pcOffline() {
         show(null) { LabOfflineContent(false, LabPowerPhase.IDLE, {}, {}, Modifier.fillMaxSize(), focus) }
-        save("16-pc-offline")
+        rule.onNodeWithText("Wake PC").assertIsFocused()
+        save("16-pc-offline", focused = false)
     }
 
     @Test
     fun pcWakeFailed() {
         show(null) { LabOfflineContent(false, LabPowerPhase.WAKE_FAILED, {}, {}, Modifier.fillMaxSize(), focus) }
-        save("17-pc-wake-failed")
+        save("17-pc-wake-failed", focused = false)
     }
 
     /** The second OK press puts the PC to sleep: the confirm button has the focus. */

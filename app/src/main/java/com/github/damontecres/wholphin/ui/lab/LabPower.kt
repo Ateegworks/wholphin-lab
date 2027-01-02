@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -196,6 +197,14 @@ class LabPowerViewModel
         }
     }
 
+/** Waits for the first frame: a button that gets focus earlier never shows its highlight. */
+@Composable
+private fun LabFirstFocus(focus: FocusRequester) =
+    LaunchedEffect(Unit) {
+        repeat(2) { withFrameNanos { } }
+        focus.tryRequestFocus()
+    }
+
 /** First page when the PC is off or asleep: says so and offers to wake it. */
 @Composable
 fun LabOfflinePage(
@@ -227,7 +236,7 @@ fun LabOfflineContent(
     modifier: Modifier = Modifier,
     wakeFocus: FocusRequester = remember { FocusRequester() },
 ) {
-    LaunchedEffect(Unit) { wakeFocus.tryRequestFocus() }
+    LabFirstFocus(wakeFocus)
     val message =
         when (phase) {
             LabPowerPhase.WAKE_FAILED -> R.string.lab_wake_failed
@@ -291,7 +300,7 @@ fun LabSleepDialogContent(
     modifier: Modifier = Modifier,
 ) {
     val confirmFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { confirmFocus.tryRequestFocus() }
+    LabFirstFocus(confirmFocus)
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.padding(24.dp).width(380.dp),
