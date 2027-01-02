@@ -585,18 +585,18 @@ class LabScreenshots {
     fun deleteConfirmation() {
         show(null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                ConfirmDeleteContent("The Green Mile", BaseItemKind.MOVIE, onCancel = {}, onConfirm = {})
+                ConfirmDeleteContent("The Green Mile", BaseItemKind.MOVIE, onCancel = {}, onConfirm = {}, cancelFocus = focus)
             }
         }
-        save("16-delete-confirm", focused = false)
+        save("16-delete-confirm")
     }
 
     @Test
     fun deleteBlocked() {
         show(null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { DeleteBlockedContent {} }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { DeleteBlockedContent({}, okFocus = focus) }
         }
-        save("17-delete-blocked", focused = false)
+        save("17-delete-blocked")
     }
 
     /** Delete never runs from the button itself, only from the confirmation, which opens on Cancel */
@@ -604,7 +604,12 @@ class LabScreenshots {
     fun deleteAsksFirst() {
         var deleted = 0
         val access = mutableStateOf(DeleteAccess.ALLOWED)
-        show(null) { DeleteButton(title = "Film", access = access.value, onConfirmDelete = { deleted++ }) }
+        show(null) {
+            // As on the title pages, where every button shows its name
+            CompositionLocalProvider(LocalButtonLabels provides true) {
+                DeleteButton(title = "Film", access = access.value, onConfirmDelete = { deleted++ })
+            }
+        }
 
         rule.onNodeWithText("Delete").performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()

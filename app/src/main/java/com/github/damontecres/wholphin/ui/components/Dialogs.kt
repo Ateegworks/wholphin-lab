@@ -572,8 +572,8 @@ fun ConfirmDeleteContent(
     itemType: BaseItemKind?,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
+    cancelFocus: FocusRequester = remember { FocusRequester() },
 ) {
-    val cancelFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { cancelFocus.tryRequestFocus() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -646,8 +646,10 @@ fun DeleteBlockedDialog(onDismissRequest: () -> Unit) {
 }
 
 @Composable
-fun DeleteBlockedContent(onDismissRequest: () -> Unit) {
-    val okFocus = remember { FocusRequester() }
+fun DeleteBlockedContent(
+    onDismissRequest: () -> Unit,
+    okFocus: FocusRequester = remember { FocusRequester() },
+) {
     LaunchedEffect(Unit) { okFocus.tryRequestFocus() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
