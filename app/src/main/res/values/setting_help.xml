@@ -35,7 +35,7 @@
     <string name="help_show_clock">Shows the time in the corner of the screen.</string>
     <string name="help_backdrop_display">The artwork behind pages: the picture with colors taken from it, the picture only, or nothing. Nothing is the lightest for the TV.</string>
     <string name="help_prefer_logos">Shows the title as its official logo when there is one. When off, titles are plain text.</string>
-    <string name="help_show_media_management">Adds Delete to the menus. Deleting removes the file from your server for good, so leave this off unless you need it.</string>
+    <string name="help_show_media_management">Adds a Delete button to film, series and episode pages and to the long-press menu. It always asks first, then erases the file from your server for good. Your Jellyfin user must also be allowed to delete.</string>
     <string name="help_display_toggles_title">Which ratings appear in the details line: age rating, critics and viewers.</string>
     <string name="help_slideshow_duration">How long each photo stays on screen in a photo slideshow.</string>
     <string name="help_play_videos_during_slideshow">Plays videos found among your photos during a slideshow. When off, they are not played.</string>

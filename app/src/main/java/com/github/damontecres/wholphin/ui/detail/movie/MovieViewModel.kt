@@ -16,6 +16,7 @@ import com.github.damontecres.wholphin.data.model.Trailer
 import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.ExtrasService
 import com.github.damontecres.wholphin.services.FavoriteWatchManager
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.services.MediaManagementService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.PeopleFavorites
@@ -84,9 +85,9 @@ class MovieViewModel
         init {
             init()
             viewModelScope.launchDefault {
-                mediaManagementService.collectCanDelete(state.map { it.movie }) { canDelete ->
+                mediaManagementService.collectDeleteAccess(state.map { it.movie }) { access ->
                     _state.update {
-                        it.copy(canDelete = canDelete)
+                        it.copy(deleteAccess = access)
                     }
                 }
             }
@@ -301,7 +302,8 @@ data class MovieState(
     val similar: List<BaseItem> = emptyList(),
     val discovered: List<DiscoverItem> = emptyList(),
     val chosenStreams: ChosenStreams? = null,
-    val canDelete: Boolean = false,
+    val deleteAccess: DeleteAccess = DeleteAccess.HIDDEN,
 ) {
+    val canDelete: Boolean get() = deleteAccess == DeleteAccess.ALLOWED
     val movie: BaseItem? = (loading as? DataLoadingState.Success<BaseItem>)?.data
 }

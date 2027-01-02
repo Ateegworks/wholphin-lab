@@ -59,6 +59,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.Trailer
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.PreviewTvSpec
 import com.github.damontecres.wholphin.ui.data.ChooseVersionParams
@@ -67,6 +68,7 @@ import com.github.damontecres.wholphin.ui.ifElse
 import com.github.damontecres.wholphin.ui.theme.PreviewInteractionSource
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -82,7 +84,7 @@ fun ExpandablePlayButtons(
     resumePosition: Duration,
     watched: Boolean,
     favorite: Boolean,
-    canDelete: Boolean,
+    deleteAccess: DeleteAccess,
     trailers: List<Trailer>?,
     playOnClick: (position: Duration) -> Unit,
     watchOnClick: () -> Unit,
@@ -149,6 +151,17 @@ fun ExpandablePlayButtons(
         if (audioButton != null) {
             item("audio") { audioButton(Modifier.onFocusChanged(buttonOnFocusChanged)) }
         }
+        // Before the long row runs off the screen. Nothing is deleted without the confirmation.
+        if (deleteAccess != DeleteAccess.HIDDEN) {
+            item("delete") {
+                DeleteButton(
+                    title = title,
+                    access = deleteAccess,
+                    onConfirmDelete = onConfirmDelete,
+                    modifier = Modifier.onFocusChanged(buttonOnFocusChanged),
+                )
+            }
+        }
         if (trailers != null) {
             item("trailers") {
                 TrailerButton(
@@ -202,17 +215,6 @@ fun ExpandablePlayButtons(
                 iconColor = if (favorite) Color.Red else Color.Unspecified,
                 modifier = Modifier.onFocusChanged(buttonOnFocusChanged),
             )
-        }
-        if (canDelete) {
-            item("delete") {
-                DeleteButton(
-                    title = title,
-                    onConfirmDelete = onConfirmDelete,
-                    modifier =
-                        Modifier
-                            .onFocusChanged(buttonOnFocusChanged),
-                )
-            }
         }
 
         // More button
@@ -457,6 +459,8 @@ fun DeleteButton(
     title: String,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    access: DeleteAccess = DeleteAccess.ALLOWED,
+    itemType: BaseItemKind? = null,
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     val focused by interactionSource.collectIsFocusedAsState()
@@ -493,9 +497,12 @@ fun DeleteButton(
         interactionSource = interactionSource,
         modifier = modifier,
     )
-    if (showDeleteDialog) {
+    if (showDeleteDialog && access == DeleteAccess.BLOCKED) {
+        DeleteBlockedDialog(onDismissRequest = { showDeleteDialog = false })
+    } else if (showDeleteDialog) {
         ConfirmDeleteDialog(
             itemTitle = title,
+            itemType = itemType,
             onCancel = { showDeleteDialog = false },
             onConfirm = {
                 onConfirmDelete.invoke()
@@ -521,7 +528,7 @@ private fun ExpandablePlayButtonsPreview() {
             buttonOnFocusChanged = {},
             trailers = listOf(),
             trailerOnClick = {},
-            canDelete = true,
+            deleteAccess = DeleteAccess.ALLOWED,
             onConfirmDelete = {},
             chooseVersionParams = null,
             modifier = Modifier,

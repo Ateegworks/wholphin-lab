@@ -333,6 +333,7 @@ fun ContextMenu(
     if (showDeleteDialog) {
         ConfirmDeleteDialog(
             itemTitle = item.title ?: "",
+            itemType = item.type,
             onCancel = { showDeleteDialog = false },
             onConfirm = {
                 actions.onDeleteItem.invoke(item)

@@ -35,7 +35,7 @@
     <string name="help_show_clock">يعرض الساعة في زاوية الشاشة.</string>
     <string name="help_backdrop_display">الصورة خلف الصفحات: صورة مع ألوان مأخوذة منها، أو صورة فقط، أو بدون. الخيار الأخير أخف على التلفزيون.</string>
     <string name="help_prefer_logos">يعرض اسم العمل بشعاره الرسمي إذا كان موجودا. إذا أطفأته يظهر الاسم كنص.</string>
-    <string name="help_show_media_management">يضيف خيار الحذف في القوائم. الحذف يمسح الملف من السيرفر نهائيا، فاتركه مطفأ إلا وقت الحاجة.</string>
+    <string name="help_show_media_management">يضيف زر الحذف في صفحة الفيلم والمسلسل والحلقة وفي قائمة الضغط المطول. يسألك دائما قبل الحذف، ثم يمسح الملف من السيرفر نهائيا. ولازم يكون الحذف مسموحا لمستخدمك في Jellyfin.</string>
     <string name="help_display_toggles_title">التقييمات اللي تظهر في سطر التفاصيل: التصنيف العمري والنقاد والمشاهدون.</string>
     <string name="help_slideshow_duration">كم تبقى كل صورة على الشاشة في عرض الصور.</string>
     <string name="help_play_videos_during_slideshow">يشغل الفيديوهات الموجودة بين صورك أثناء العرض. إذا أطفأته ما تشتغل.</string>

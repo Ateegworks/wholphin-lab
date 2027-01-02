@@ -29,6 +29,7 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.ui.RequestOrRestoreFocus
 import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuActions
@@ -77,7 +78,7 @@ fun EpisodeDetails(
     var showContextMenu by remember { mutableStateOf<ContextMenu?>(null) }
     var showPlaylistDialog by remember { mutableStateOf<Optional<UUID>>(Optional.absent()) }
     val playlistState by playlistViewModel.playlistState.collectAsState()
-    val canDelete by viewModel.canDelete.collectAsState()
+    val deleteAccess by viewModel.deleteAccess.collectAsState()
 
     val userDto by viewModel.serverRepository.currentUserDtoFlow.collectAsState(null)
     val preferredSubtitleLanguage = userDto?.configuration?.subtitleLanguagePreference
@@ -158,7 +159,7 @@ fun EpisodeDetails(
                             chosenStreams = state.chosenStreams,
                             showGoTo = false,
                             showStreamChoices = true,
-                            canDelete = canDelete,
+                            canDelete = deleteAccess == DeleteAccess.ALLOWED,
                             canRemoveContinueWatching = false,
                             canRemoveNextUp = false,
                             actions = contextActions,
@@ -170,7 +171,7 @@ fun EpisodeDetails(
                 favoriteOnClick = {
                     viewModel.setFavorite(ep.id, !ep.favorite)
                 },
-                canDelete = canDelete,
+                deleteAccess = deleteAccess,
                 onConfirmDelete = { viewModel.deleteItem(ep) },
                 onChooseVersion = { contextActions.onChooseVersion.invoke(ep, it) },
                 onChooseAudio = { trackIndex ->
@@ -235,7 +236,7 @@ fun EpisodeDetailsContent(
     watchOnClick: () -> Unit,
     favoriteOnClick: () -> Unit,
     moreOnClick: () -> Unit,
-    canDelete: Boolean,
+    deleteAccess: DeleteAccess,
     onConfirmDelete: () -> Unit,
     onChooseVersion: (MediaSourceInfo) -> Unit,
     onChooseAudio: (Int) -> Unit,
@@ -297,7 +298,7 @@ fun EpisodeDetailsContent(
                         },
                         trailers = null,
                         trailerOnClick = {},
-                        canDelete = canDelete,
+                        deleteAccess = deleteAccess,
                         onConfirmDelete = onConfirmDelete,
                         audioButton = labAudioButton(chosenStreams, onChooseAudio),
                         chooseVersionParams =

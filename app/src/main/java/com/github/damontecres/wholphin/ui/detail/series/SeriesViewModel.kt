@@ -17,6 +17,7 @@ import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.ExtrasService
 import com.github.damontecres.wholphin.services.FavoriteWatchManager
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.services.MediaManagementService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.PeopleFavorites
@@ -137,8 +138,8 @@ class SeriesViewModel
                         return@launchIO
                     }
                 viewModelScope.launchDefault {
-                    mediaManagementService.collectCanDelete(flowOf(series)) { canDelete ->
-                        _state.update { it.copy(canDeleteSeries = canDelete) }
+                    mediaManagementService.collectDeleteAccess(flowOf(series)) { access ->
+                        _state.update { it.copy(deleteSeriesAccess = access) }
                     }
                 }
                 backdropService.submit(series)
@@ -675,6 +676,8 @@ class SeriesViewModel
                                 navigationManager.goBack()
                             } else {
                                 _state.update { it.copy(seasons = seasons) }
+                                // Reload the episodes too, or the deleted one stays on the page
+                                showSeason(position.value.seasonTabIndex.coerceAtMost(seasons.lastIndex))
                             }
                         }
                     } else {
@@ -726,6 +729,11 @@ class SeriesViewModel
             item: BaseItem,
             appPreferences: AppPreferences,
         ): Boolean = mediaManagementService.canDelete(item, appPreferences)
+
+        fun deleteAccess(
+            item: BaseItem,
+            appPreferences: AppPreferences,
+        ): DeleteAccess = mediaManagementService.deleteAccess(item, appPreferences)
     }
 
 sealed interface EpisodeList {
@@ -915,7 +923,7 @@ data class SeriesState(
     val extras: List<ExtrasItem> = emptyList(),
     val people: List<Person> = emptyList(),
     val similar: List<BaseItem> = emptyList(),
-    val canDeleteSeries: Boolean = false,
+    val deleteSeriesAccess: DeleteAccess = DeleteAccess.HIDDEN,
     val peopleInEpisode: PeopleInItem = PeopleInItem(),
     val discovered: List<DiscoverItem> = emptyList(),
     val discoverSeries: DiscoverItem? = null,

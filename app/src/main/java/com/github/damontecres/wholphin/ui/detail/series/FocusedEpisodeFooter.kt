@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.FocusState
 import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
 import com.github.damontecres.wholphin.ui.data.ChooseVersionParams
 import com.github.damontecres.wholphin.ui.lab.labAudioButton
@@ -28,7 +29,7 @@ fun FocusedEpisodeFooter(
     moreOnClick: () -> Unit,
     watchOnClick: () -> Unit,
     favoriteOnClick: () -> Unit,
-    canDelete: Boolean,
+    deleteAccess: DeleteAccess,
     onConfirmDelete: () -> Unit,
     onChooseVersion: (MediaSourceInfo) -> Unit,
     onChooseAudio: (Int) -> Unit,
@@ -55,7 +56,7 @@ fun FocusedEpisodeFooter(
             buttonOnFocusChanged = buttonOnFocusChanged,
             trailers = null,
             trailerOnClick = {},
-            canDelete = canDelete,
+            deleteAccess = deleteAccess,
             onConfirmDelete = onConfirmDelete,
             audioButton = labAudioButton(chosenStreams?.takeIf { it.itemId == ep.id }, onChooseAudio),
             chooseVersionParams =
