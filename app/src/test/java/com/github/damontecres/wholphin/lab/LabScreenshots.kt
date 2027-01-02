@@ -54,6 +54,10 @@ import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
 import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
 import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
 import com.github.damontecres.wholphin.ui.detail.series.EpisodeList
+import com.github.damontecres.wholphin.ui.lab.LabIcons
+import com.github.damontecres.wholphin.ui.lab.LabNavItem
+import com.github.damontecres.wholphin.ui.lab.LabOfflineContent
+import com.github.damontecres.wholphin.ui.lab.LabPowerPhase
 import com.github.damontecres.wholphin.ui.lab.LabSeasonEpisodes
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
@@ -70,6 +74,7 @@ import com.github.damontecres.wholphin.ui.lab.LabDiscoverSearchResults
 import com.github.damontecres.wholphin.ui.lab.LabNameResults
 import com.github.damontecres.wholphin.ui.lab.LabPersonResult
 import com.github.damontecres.wholphin.ui.lab.LabSearchField
+import com.github.damontecres.wholphin.ui.lab.LabSleepDialogContent
 import com.github.damontecres.wholphin.ui.lab.LabStudio
 import com.github.damontecres.wholphin.ui.lab.LabStudioResult
 import com.github.damontecres.wholphin.data.model.DiscoverItem
@@ -156,6 +161,7 @@ class LabScreenshots {
                             onProfileClick = {},
                             contentFocus = contentFocus,
                             forceOpen = railOpen,
+                            bottomItems = listOf(LabNavItem("sleep", "Sleep PC", LabIcons.Sleep, false) {}),
                         )
                     }
                 }
@@ -253,6 +259,35 @@ class LabScreenshots {
             }
         }
         save("05-genre-menu", focused = false)
+    }
+
+    @Test
+    fun pcOffline() {
+        show(null) { LabOfflineContent(false, LabPowerPhase.IDLE, {}, {}, Modifier.fillMaxSize(), focus) }
+        save("16-pc-offline")
+    }
+
+    @Test
+    fun pcWakeFailed() {
+        show(null) { LabOfflineContent(false, LabPowerPhase.WAKE_FAILED, {}, {}, Modifier.fillMaxSize(), focus) }
+        save("17-pc-wake-failed")
+    }
+
+    /** The second OK press puts the PC to sleep: the confirm button has the focus. */
+    @Test
+    fun pcSleepConfirm() {
+        var confirmed = 0
+        show(null) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                LabSleepDialogContent({ confirmed++ }, {}, Modifier.background(LabColors.Surface2))
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Sleep now").assertIsFocused()
+        save("18-pc-sleep-confirm", focused = false)
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals(1, confirmed)
     }
 
     @Test

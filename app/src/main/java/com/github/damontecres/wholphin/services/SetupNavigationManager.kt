@@ -44,6 +44,14 @@ sealed interface SetupDestination : NavKey {
     @Serializable
     data object ServerList : SetupDestination
 
+    /** Sahra: the PC that runs the server is off or asleep */
+    @Serializable
+    data class LabOffline(
+        val server: JellyfinServer,
+        /** You just put it to sleep from the app */
+        val asleep: Boolean = false,
+    ) : SetupDestination
+
     @Serializable
     data class UserList(
         val server: JellyfinServer,

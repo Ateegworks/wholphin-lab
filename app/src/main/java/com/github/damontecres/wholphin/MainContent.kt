@@ -34,6 +34,7 @@ import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.SetupDestination
 import com.github.damontecres.wholphin.ui.components.AppScreensaver
+import com.github.damontecres.wholphin.ui.lab.LabOfflinePage
 import com.github.damontecres.wholphin.ui.nav.ApplicationContent
 import com.github.damontecres.wholphin.ui.setup.SwitchServerContent
 import com.github.damontecres.wholphin.ui.setup.SwitchUserContent
@@ -87,6 +88,14 @@ fun MainContent(
 
                             SetupDestination.ServerList -> {
                                 SwitchServerContent(Modifier.fillMaxSize())
+                            }
+
+                            is SetupDestination.LabOffline -> {
+                                LabOfflinePage(
+                                    server = key.server,
+                                    asleep = key.asleep,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
                             }
 
                             is SetupDestination.UserList -> {

@@ -60,6 +60,7 @@ private val RAIL_SCRIM = Color(0xFF06070C)
  * over the page (the page itself never moves) and shows the names. Focus
  * enters on the current page's item, and Right goes back into the page.
  *
+ * @param bottomItems shown above the profile
  * @param forceOpen draws the open state without focus, for screenshots
  */
 @Composable
@@ -71,6 +72,7 @@ fun LabRail(
     modifier: Modifier = Modifier,
     onFocusChange: (Boolean) -> Unit = {},
     forceOpen: Boolean = false,
+    bottomItems: List<LabNavItem> = emptyList(),
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     val open = hasFocus || forceOpen
@@ -131,6 +133,21 @@ fun LabRail(
                 }
             }
             Spacer(Modifier.weight(1f))
+            bottomItems.forEach { item ->
+                LabRailItem(
+                    label = item.label,
+                    open = open,
+                    selected = item.selected,
+                    onClick = item.onClick,
+                    modifier =
+                        Modifier.focusProperties {
+                            right = contentFocus
+                            left = FocusRequester.Cancel
+                        },
+                ) {
+                    Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(20.dp))
+                }
+            }
             LabRailItem(
                 label = profileName,
                 open = open,
