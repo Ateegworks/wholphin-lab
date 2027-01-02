@@ -7,9 +7,11 @@ import com.github.damontecres.wholphin.ui.lab.LabChip
 import com.github.damontecres.wholphin.ui.lab.LabChipRow
 import com.github.damontecres.wholphin.ui.lab.LabDimens
 import com.github.damontecres.wholphin.ui.lab.LabIcons
+import com.github.damontecres.wholphin.ui.lab.LabPowerViewModel
 import com.github.damontecres.wholphin.ui.lab.LabRail
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.focus.focusRestorer
+import com.github.damontecres.wholphin.ui.lab.LabSleepDialog
 import org.jellyfin.sdk.model.api.BaseItemKind
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -366,6 +368,18 @@ fun NavDrawer(
         val contentFocus = remember { FocusRequester() }
         var railHasFocus by remember { mutableStateOf(false) }
         val showRail = destination.labShowsRail
+        val powerViewModel: LabPowerViewModel = hiltViewModel()
+        LaunchedEffect(server.url) { powerViewModel.learnAddress(server.url) }
+        var confirmSleep by remember { mutableStateOf(false) }
+        if (confirmSleep) {
+            LabSleepDialog(
+                onConfirm = {
+                    confirmSleep = false
+                    powerViewModel.sleep(server)
+                },
+                onDismiss = { confirmSleep = false },
+            )
+        }
 
         // Libraries and extras, in the drawer's index order (visible items, then "more")
         val all = serviceState.items + serviceState.moreItems
@@ -487,6 +501,10 @@ fun NavDrawer(
                     onProfileClick = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
                     contentFocus = contentFocus,
                     onFocusChange = { railHasFocus = it },
+                    bottomItems =
+                        listOf(
+                            LabNavItem("sleep", stringResource(R.string.lab_sleep), LabIcons.Sleep, false) { confirmSleep = true },
+                        ),
                     modifier = Modifier.focusRequester(railFocus),
                 )
             }

@@ -18,6 +18,8 @@ object LabIcons {
     val Settings by lazy {
         line("settings", "M4 7h9M17 7h3M4 17h3M11 17h9" + circle(15f, 7f, 2f) + circle(9f, 17f, 2f))
     }
+    val Power by lazy { line("power", "M12 3v9M6.8 6.8a7.5 7.5 0 1 0 10.4 0") }
+    val Sleep by lazy { line("sleep", "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z") }
     val Music by lazy { line("music", "M9 18V5l11-2v13" + circle(6.5f, 18f, 2.5f) + circle(17.5f, 16f, 2.5f)) }
 
     val Logo by lazy {

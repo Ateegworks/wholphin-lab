@@ -31,6 +31,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import com.github.damontecres.wholphin.data.RestoredSession
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.PlayerBackend
@@ -41,6 +42,7 @@ import com.github.damontecres.wholphin.services.DeviceProfileService
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.services.IntentResult
 import com.github.damontecres.wholphin.services.IntentService
+import com.github.damontecres.wholphin.services.LabWakePc
 import com.github.damontecres.wholphin.services.LatestNextUpSchedulerService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.PlaybackLifecycleObserver
@@ -428,6 +430,7 @@ class MainActivityViewModel
         private val backdropService: BackdropService,
         private val appUpgradeHandler: AppUpgradeHandler,
         private val intentService: IntentService,
+        private val labWakePc: LabWakePc,
     ) : ViewModel() {
         private val mutex = Mutex()
 
@@ -452,6 +455,12 @@ class MainActivityViewModel
                         }
                     } catch (ex: Exception) {
                         Timber.e(ex, "Error parsing intent")
+                    }
+
+                    try {
+                        if (labShowOffline()) return@withLock
+                    } catch (ex: Exception) {
+                        Timber.w(ex, "Could not check the server")
                     }
 
                     try {
@@ -550,6 +559,23 @@ class MainActivityViewModel
                 appUpgradeHandler.run()
             }
             appUpgradeHandler.copySubfont(false)
+        }
+
+        /**
+         * Sahra: if the PC is off or asleep, say so right away with a wake button
+         * instead of loading until every request times out. Sends no wake packet.
+         *
+         * @return true if the server does not answer
+         */
+        @VisibleForTesting
+        internal suspend fun labShowOffline(): Boolean {
+            val server =
+                serverRepository.current.value?.server
+                    ?: (serverRepository.getMostRecentServer() as? RestoredSession.ServerOnly)?.server
+                    ?: return false
+            if (labWakePc.isServerUp(server.url)) return false
+            setupNavigationManager.navigateTo(SetupDestination.LabOffline(server))
+            return true
         }
 
         /**
