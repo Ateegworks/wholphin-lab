@@ -1,0 +1,60 @@
+> Task :app:javaPreCompileDefaultDebugUnitTest UP-TO-DATE
+> Task :app:generateDefaultDebugAssets UP-TO-DATE
+> Task :wholphin-mpv-stub:generateDebugAssets UP-TO-DATE
+> Task :wholphin-mpv-stub:mergeDebugAssets UP-TO-DATE
+> Task :app:mergeDefaultDebugAssets UP-TO-DATE
+> Task :app:packageDefaultDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:mergeDefaultDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDefaultDebugUnitTestManifest UP-TO-DATE
+
+> Task :app:kspDefaultDebugKotlin
+w: [ksp] /home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/data/model/SeerrServer.kt:53: serverId column references a foreign key but it is not part of an index. This may trigger full table scans whenever parent table is modified so you are highly advised to create an index that covers this column.
+
+> Task :app:compileDefaultDebugKotlin
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/WholphinApplication.kt:52:18 'fun setDiagnosticStackTraceEnabled(enabled: Boolean): Unit' is deprecated. Use setDiagnosticStackTraceMode instead.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/services/UpdateChecker.kt:237:60 'static field ACTION_INSTALL_PACKAGE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/services/UpdateChecker.kt:245:60 'static field ACTION_INSTALL_PACKAGE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/services/UpdateChecker.kt:258:60 'static field ACTION_INSTALL_PACKAGE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/ui/detail/DebugPage.kt:141:34 'fun getInstallerPackageName(p0: String): String?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/wholphin-lab/wholphin-lab/app/src/main/java/com/github/damontecres/wholphin/ui/detail/DebugPage.kt:719:38 'val supportedHdrTypes: IntArray!' is deprecated. Deprecated in Java.
+
+> Task :app:compileDefaultDebugJavaWithJavac
+> Task :app:hiltCollectClassesDefaultDebug
+> Task :app:hiltAggregateDepsDefaultDebug UP-TO-DATE
+> Task :app:hiltJavaCompileDefaultDebug
+> Task :app:bundleDefaultDebugClassesToCompileJar
+> Task :app:extractIncludeDefaultDebugUnitTestProto
+> Task :app:generateDefaultDebugUnitTestProto NO-SOURCE
+> Task :app:transformDefaultDebugClassesWithAsm
+> Task :app:bundleDefaultDebugClassesToRuntimeJar
+> Task :app:compressDefaultDebugJavaRes UP-TO-DATE
+> Task :app:kspDefaultDebugUnitTestKotlin
+> Task :app:compileDefaultDebugUnitTestKotlin
+> Task :app:compileDefaultDebugUnitTestJavaWithJavac UP-TO-DATE
+> Task :app:copyRoomSchemas NO-SOURCE
+> Task :app:compressDefaultDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:extractDefaultDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:generateDefaultDebugUnitTestConfig UP-TO-DATE
+> Task :app:hiltCollectClassesDefaultDebugUnitTest
+> Task :app:hiltAggregateDepsDefaultDebugUnitTest UP-TO-DATE
+> Task :app:hiltJavaCompileDefaultDebugUnitTest
+> Task :app:transformDefaultDebugUnitTestClassesWithAsm
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :app:testDefaultDebugUnitTest
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+[Incubating] Problems report is available at: file:///home/runner/work/wholphin-lab/wholphin-lab/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 46s
+71 actionable tasks: 14 executed, 57 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
