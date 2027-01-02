@@ -71,6 +71,29 @@ class MediaManagementService
                 }
         }
 
+        /**
+         * Like [canDelete], but says when only the server's permission is missing, so the page can
+         * explain that instead of silently leaving Delete out.
+         */
+        fun deleteAccess(
+            item: BaseItem,
+            appPreferences: AppPreferences,
+        ): DeleteAccess =
+            when {
+                !appPreferences.interfacePreferences.enableMediaManagement -> DeleteAccess.HIDDEN
+                canDelete(item, appPreferences) -> DeleteAccess.ALLOWED
+                else -> DeleteAccess.BLOCKED
+            }
+
+        suspend fun collectDeleteAccess(
+            itemFlow: Flow<BaseItem?>,
+            update: (DeleteAccess) -> Unit,
+        ) {
+            itemFlow.combinePair(userPreferencesService.flow).collectLatest { (item, prefs) ->
+                update.invoke(item?.let { deleteAccess(it, prefs.appPreferences) } ?: DeleteAccess.HIDDEN)
+            }
+        }
+
         suspend fun collectCanDelete(
             itemFlow: Flow<BaseItem?>,
             update: (Boolean) -> Unit,
@@ -98,6 +121,15 @@ class MediaManagementService
             }
         }
     }
+
+enum class DeleteAccess {
+    /** Delete is turned off in the app's settings */
+    HIDDEN,
+
+    /** Turned on in the app, but the server doesn't let this user delete the item */
+    BLOCKED,
+    ALLOWED,
+}
 
 data class DeletedItem(
     val item: BaseItem,

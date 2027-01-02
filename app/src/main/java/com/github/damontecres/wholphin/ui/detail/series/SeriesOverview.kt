@@ -309,7 +309,7 @@ fun SeriesOverview(
                     rowFocused = EXTRAS_ROW
                     viewModel.navigateTo(extra.destination)
                 },
-                canDelete = { viewModel.canDelete(it, preferences.appPreferences) },
+                deleteAccess = { viewModel.deleteAccess(it, preferences.appPreferences) },
                 onConfirmDelete = viewModel::deleteItem,
                 onChooseVersion = contextActions.onChooseVersion,
                 onChooseAudio = { ep, trackIndex ->

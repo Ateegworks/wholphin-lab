@@ -62,6 +62,7 @@ import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.Trailer
 import com.github.damontecres.wholphin.data.model.studioNames
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.services.TrailerService
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.RequestOrRestoreFocus
@@ -229,7 +230,7 @@ fun SeriesDetails(
                 similar = state.similar,
                 played = played,
                 favorite = series.data.userData?.isFavorite ?: false,
-                canDelete = state.canDeleteSeries,
+                deleteAccess = state.deleteSeriesAccess,
                 modifier = modifier,
                 onClickItem = { index, item ->
                     viewModel.navigateTo(item.destination())
@@ -382,7 +383,7 @@ fun SeriesDetailsContent(
     discovered: List<DiscoverItem>,
     played: Boolean,
     favorite: Boolean,
-    canDelete: Boolean,
+    deleteAccess: DeleteAccess,
     onClickItem: (Int, BaseItem) -> Unit,
     onClickPerson: (Person) -> Unit,
     onLongClickItem: (Int, BaseItem) -> Unit,
@@ -495,6 +496,18 @@ fun SeriesDetailsContent(
                                 modifier = showHeader,
                             )
                         }
+                        if (deleteAccess != DeleteAccess.HIDDEN) {
+                            DeleteButton(
+                                title = series.title ?: "",
+                                itemType = BaseItemKind.SERIES,
+                                access = deleteAccess,
+                                onConfirmDelete = {
+                                    position = HEADER_ROW
+                                    actions.onDeleteItem.invoke(series)
+                                },
+                                modifier = showHeader,
+                            )
+                        }
                         TrailerButton(
                             trailers = trailers,
                             trailerOnClick = trailerOnClick,
@@ -543,24 +556,6 @@ fun SeriesDetailsContent(
                                     }
                                 },
                         )
-                        if (canDelete) {
-                            DeleteButton(
-                                title = series.title ?: "",
-                                onConfirmDelete = {
-                                    position = HEADER_ROW
-                                    actions.onDeleteItem.invoke(series)
-                                },
-                                modifier =
-                                    Modifier
-                                        .onFocusChanged {
-                                            if (it.isFocused) {
-                                                scope.launch(ExceptionHandler()) {
-                                                    bringIntoViewRequester.bringIntoView()
-                                                }
-                                            }
-                                        },
-                            )
-                        }
                         AnimatedVisibility(
                             visible = discoverSeries != null,
                             enter = fadeIn(),

@@ -136,6 +136,14 @@ class MediaManagementServiceTest {
     }
 
     @Test
+    fun `deleteAccess says when only the server permission is missing`() {
+        Assert.assertEquals(DeleteAccess.ALLOWED, mediaManagementService.deleteAccess(movie, prefsEnabled))
+        Assert.assertEquals(DeleteAccess.BLOCKED, mediaManagementService.deleteAccess(movieCannotDelete, prefsEnabled))
+        Assert.assertEquals(DeleteAccess.HIDDEN, mediaManagementService.deleteAccess(movie, prefsDisabled))
+        Assert.assertEquals(DeleteAccess.HIDDEN, mediaManagementService.deleteAccess(movieCannotDelete, prefsDisabled))
+    }
+
+    @Test
     fun `Test canDelete recording`() {
         every { mockServerRepository.currentUserDto } returns userWithLiveTv
         Assert.assertTrue(mediaManagementService.canDelete(recording, prefsEnabled))

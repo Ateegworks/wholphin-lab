@@ -767,8 +767,8 @@
     <string name="no_subtitles_found">No remote subtitles were found</string>
     <string name="series_continueing">Present</string>
     <string name="in_app_screensaver">Use in-app screensaver</string>
-    <string name="delete_item">Are you sure you want to delete this item?</string>
-    <string name="show_media_management">Show media management options</string>
+    <string name="delete_item">Delete this?</string>
+    <string name="show_media_management">Show the Delete button</string>
     <string-array name="backdrop_style_options">
         <item>@string/backdrop_style_dynamic</item>
         <item>@string/backdrop_style_image</item>
@@ -1049,4 +1049,9 @@
     <string name="lab_cancel_request_done">Request cancelled</string>
     <string name="lab_cancel_request_none">No active request to cancel</string>
     <string name="lab_cancel_request_failed">Could not cancel. In Seerr, give the TV user the \"Manage Requests\" permission.</string>
+    <string name="lab_delete_warning">The file will be erased from your server for good. This can\'t be undone.</string>
+    <string name="lab_delete_season_warning">Every episode of this season will be erased from your server for good. This can\'t be undone.</string>
+    <string name="lab_delete_series_warning">All seasons and episodes will be erased from your server for good. This can\'t be undone.</string>
+    <string name="lab_delete_blocked_title">Jellyfin doesn\'t allow this user to delete</string>
+    <string name="lab_delete_blocked_body">On your PC, open Jellyfin with the admin account:\n\n1. Dashboard, then Users, then the user signed in on this TV.\n2. On the Profile tab, find \"Allow media deletion from\" and tick All libraries.\n3. Save, then open this page again.</string>
 </resources>
