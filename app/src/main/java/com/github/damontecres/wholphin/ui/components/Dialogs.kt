@@ -574,7 +574,6 @@ fun ConfirmDeleteContent(
     onConfirm: () -> Unit,
     cancelFocus: FocusRequester = remember { FocusRequester() },
 ) {
-    LaunchedEffect(Unit) { cancelFocus.tryRequestFocus() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -631,6 +630,8 @@ fun ConfirmDeleteContent(
             }
         }
     }
+    // After the buttons: a button that gets focus before it is listening isn't highlighted
+    LaunchedEffect(Unit) { cancelFocus.tryRequestFocus() }
 }
 
 /** Delete is on in the app, but the server refuses it for this user: says what to change there. */
@@ -650,7 +651,6 @@ fun DeleteBlockedContent(
     onDismissRequest: () -> Unit,
     okFocus: FocusRequester = remember { FocusRequester() },
 ) {
-    LaunchedEffect(Unit) { okFocus.tryRequestFocus() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -677,6 +677,8 @@ fun DeleteBlockedContent(
             )
         }
     }
+    // After the buttons: a button that gets focus before it is listening isn't highlighted
+    LaunchedEffect(Unit) { okFocus.tryRequestFocus() }
 }
 
 fun chooseVersionParams(
