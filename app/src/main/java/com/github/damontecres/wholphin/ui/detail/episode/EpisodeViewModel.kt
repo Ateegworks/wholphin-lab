@@ -10,6 +10,7 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.ItemPlayback
 import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.FavoriteWatchManager
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.services.MediaManagementService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.ServerReportService
@@ -68,15 +69,15 @@ class EpisodeViewModel
         private val _state = MutableStateFlow(EpisodeState())
         val state: StateFlow<EpisodeState> = _state
 
-        val canDelete = MutableStateFlow(false)
+        val deleteAccess = MutableStateFlow(DeleteAccess.HIDDEN)
 
         init {
             init()
             viewModelScope.launchDefault {
-                mediaManagementService.collectCanDelete(
+                mediaManagementService.collectDeleteAccess(
                     state.map { (it.episode as? DataLoadingState.Success<BaseItem?>)?.data },
-                ) { canDelete ->
-                    this@EpisodeViewModel.canDelete.update { canDelete }
+                ) { access ->
+                    deleteAccess.update { access }
                 }
             }
         }

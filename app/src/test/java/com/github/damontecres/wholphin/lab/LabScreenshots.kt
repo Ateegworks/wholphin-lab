@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -27,8 +28,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,9 +50,13 @@ import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.RequestStatus
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.services.StreamChoiceReason
 import com.github.damontecres.wholphin.services.StreamChoiceResult
 import com.github.damontecres.wholphin.services.audio
+import com.github.damontecres.wholphin.ui.components.ConfirmDeleteContent
+import com.github.damontecres.wholphin.ui.components.DeleteBlockedContent
+import com.github.damontecres.wholphin.ui.components.DeleteButton
 import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
 import com.github.damontecres.wholphin.ui.components.LocalButtonLabels
 import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
@@ -265,7 +272,7 @@ class LabScreenshots {
                     resumePosition = 10.minutes,
                     watched = false,
                     favorite = true,
-                    canDelete = false,
+                    deleteAccess = DeleteAccess.ALLOWED,
                     trailers = listOf(),
                     playOnClick = {},
                     watchOnClick = {},
@@ -574,6 +581,56 @@ class LabScreenshots {
     ) = BaseItem(BaseItemDto(id = UUID.randomUUID(), name = name, type = type, communityRating = rating, productionYear = 2014))
 
     /** Left from the page opens the rail on the current page; Right returns to where you were. */
+    @Test
+    fun deleteConfirmation() {
+        show(null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                ConfirmDeleteContent("The Green Mile", BaseItemKind.MOVIE, onCancel = {}, onConfirm = {})
+            }
+        }
+        save("16-delete-confirm", focused = false)
+    }
+
+    @Test
+    fun deleteBlocked() {
+        show(null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { DeleteBlockedContent {} }
+        }
+        save("17-delete-blocked", focused = false)
+    }
+
+    /** Delete never runs from the button itself, only from the confirmation, which opens on Cancel */
+    @Test
+    fun deleteAsksFirst() {
+        var deleted = 0
+        val access = mutableStateOf(DeleteAccess.ALLOWED)
+        show(null) { DeleteButton(title = "Film", access = access.value, onConfirmDelete = { deleted++ }) }
+
+        rule.onNodeWithText("Delete").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onNodeWithText("Cancel").assertIsFocused()
+        assertEquals(0, deleted)
+        rule.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onNodeWithText("Cancel").assertDoesNotExist()
+        assertEquals(0, deleted)
+
+        rule.onNodeWithText("Delete").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals(1, deleted)
+
+        // No permission on the server: explains, and there is nothing to confirm
+        access.value = DeleteAccess.BLOCKED
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onNodeWithText("Cancel").assertDoesNotExist()
+        rule.onNodeWithText("Allow media deletion from", substring = true).assertExists()
+        assertEquals(1, deleted)
+    }
+
     @Test
     fun railNavigation() {
         show("Discover") {

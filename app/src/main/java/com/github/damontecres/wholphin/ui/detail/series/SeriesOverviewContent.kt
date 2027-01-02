@@ -49,6 +49,7 @@ import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.DeleteAccess
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.cards.BannerCard
 import com.github.damontecres.wholphin.ui.cards.ExtrasRow
@@ -97,7 +98,7 @@ fun SeriesOverviewContent(
     moreOnClick: () -> Unit,
     overviewOnClick: () -> Unit,
     personOnClick: (Person) -> Unit,
-    canDelete: (BaseItem) -> Boolean,
+    deleteAccess: (BaseItem) -> DeleteAccess,
     onConfirmDelete: (BaseItem) -> Unit,
     onClickExtra: (Int, ExtrasItem) -> Unit,
     onChooseVersion: (BaseItem, MediaSourceInfo) -> Unit,
@@ -332,7 +333,7 @@ fun SeriesOverviewContent(
                                 }
                             }
                         },
-                        canDelete = canDelete.invoke(ep),
+                        deleteAccess = deleteAccess.invoke(ep),
                         onConfirmDelete = { onConfirmDelete.invoke(ep) },
                         onChooseVersion = { onChooseVersion.invoke(ep, it) },
                         onChooseAudio = { onChooseAudio.invoke(ep, it) },

@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.components
 
 import com.github.damontecres.wholphin.ui.lab.LabColors
+import com.github.damontecres.wholphin.ui.tryRequestFocus
 import androidx.tv.material3.ListItemDefaults
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,7 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -80,6 +81,7 @@ import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -544,78 +546,133 @@ fun ConfirmDialogContent(
     }
 }
 
+/**
+ * Asks before deleting. Opens on Cancel, so pressing OK twice by mistake deletes nothing.
+ */
 @Composable
 fun ConfirmDeleteDialog(
     itemTitle: String,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
     elevation: Dp = 3.dp,
+    itemType: BaseItemKind? = null,
 ) {
     BasicDialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false),
         elevation = elevation,
     ) {
-        LazyColumn(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(16.dp),
-            modifier = Modifier.wrapContentWidth(),
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.delete_item),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            item {
-                Text(
-                    text = itemTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier
-                            .padding(bottom = 8.dp),
-                )
-            }
+        ConfirmDeleteContent(itemTitle, itemType, onCancel, onConfirm)
+    }
+}
 
-            item {
+@Composable
+fun ConfirmDeleteContent(
+    itemTitle: String,
+    itemType: BaseItemKind?,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val cancelFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { cancelFocus.tryRequestFocus() }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.widthIn(max = 460.dp).padding(24.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.delete_item),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = itemTitle,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text =
+                stringResource(
+                    when (itemType) {
+                        BaseItemKind.SERIES -> R.string.lab_delete_series_warning
+                        BaseItemKind.SEASON -> R.string.lab_delete_season_warning
+                        else -> R.string.lab_delete_warning
+                    },
+                ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Button(
+                onClick = onCancel,
+                modifier = Modifier.focusRequester(cancelFocus),
+            ) {
+                Text(
+                    text = stringResource(R.string.cancel),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            Button(onClick = onConfirm) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
-                    modifier = Modifier,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 ) {
-                    Button(
-                        onClick = onCancel,
-                        modifier = Modifier.width(72.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Button(
-                        onClick = onConfirm,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = Color.Red.copy(alpha = .8f),
-                                modifier = Modifier,
-                            )
-                            Text(
-                                text = stringResource(R.string.confirm),
-                            )
-                        }
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = Color.Red.copy(alpha = .8f),
+                    )
+                    Text(text = stringResource(R.string.delete))
                 }
             }
+        }
+    }
+}
+
+/** Delete is on in the app, but the server refuses it for this user: says what to change there. */
+@Composable
+fun DeleteBlockedDialog(onDismissRequest: () -> Unit) {
+    BasicDialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        elevation = 3.dp,
+    ) {
+        DeleteBlockedContent(onDismissRequest)
+    }
+}
+
+@Composable
+fun DeleteBlockedContent(onDismissRequest: () -> Unit) {
+    val okFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { okFocus.tryRequestFocus() }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.widthIn(max = 460.dp).padding(24.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.lab_delete_blocked_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.lab_delete_blocked_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Button(
+            onClick = onDismissRequest,
+            modifier = Modifier.focusRequester(okFocus),
+        ) {
+            Text(
+                text = stringResource(android.R.string.ok),
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
         }
     }
 }
