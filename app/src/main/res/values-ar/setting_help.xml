@@ -89,8 +89,8 @@
     <string name="help_convert_dovi_profile_7">يحول Dolby Vision الخاص ببلوراي 4K إلى نوع تدعمه تلفزيونات أكثر، بدون ما يحول السيرفر الفيديو.</string>
     <string name="help_prefer_ac3_for_surround">السيرفر يحول الصوت المحيطي إلى Dolby Digital. مفيد للرسيفر اللي ما يشغل غيره، مع نقص في جودة الصوت.</string>
     <string name="help_disable_audio_offload">التطبيق يشغل الصوت بنفسه بدل شريحة الصوت. جربه إذا كان التشغيل يتجمد.</string>
-    <string name="help_in_app_screensaver">يعرض صورا من مكتبتك إذا تركت التطبيق بدون استخدام.</string>
-    <string name="help_start_after">كم يمر بدون ضغطة قبل ما تبدأ شاشة التوقف.</string>
+    <string name="help_in_app_screensaver">يعرض صورا من مكتبتك إذا تركت التطبيق بدون استخدام. شاشة توقف التلفزيون ووقت نومه لهما الأولوية دائما: التطبيق لا يبقي التلفزيون شغالا بسببها.</string>
+    <string name="help_start_after">كم يمر بدون ضغطة قبل ما تبدأ شاشة توقف التطبيق. إذا كان وقت التلفزيون أقصر يبدأ هو أولا.</string>
     <string name="help_duration">كم تبقى كل صورة على الشاشة.</string>
     <string name="help_animate">يحرك الصور ببطء. أطفئه لصور ثابتة.</string>
     <string name="help_max_age_rating">يعرض صورا فقط من أعمال تصنيفها العمري إلى هذا الحد.</string>

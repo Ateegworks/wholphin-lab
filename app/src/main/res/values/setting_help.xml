@@ -89,8 +89,8 @@
     <string name="help_convert_dovi_profile_7">Turns 4K Blu-ray Dolby Vision into a type more TVs can play, without the server converting the video.</string>
     <string name="help_prefer_ac3_for_surround">The server converts surround sound to Dolby Digital. Useful for receivers that play nothing else, with some loss of sound quality.</string>
     <string name="help_disable_audio_offload">The app plays the sound itself instead of the audio chip. Try it if playback freezes.</string>
-    <string name="help_in_app_screensaver">Shows artwork from your library when the app is left idle.</string>
-    <string name="help_start_after">How long without a press before the screensaver starts.</string>
+    <string name="help_in_app_screensaver">Shows artwork from your library when the app is left idle. Your TV\'s own screensaver and sleep times always come first: the app never keeps the TV awake for this.</string>
+    <string name="help_start_after">How long without a press before the app\'s screensaver starts. If your TV\'s own time is shorter, the TV goes first.</string>
     <string name="help_duration">How long each picture stays on screen.</string>
     <string name="help_animate">Moves the pictures slowly. Turn it off for still pictures.</string>
     <string name="help_max_age_rating">Shows pictures only from titles up to this age rating.</string>

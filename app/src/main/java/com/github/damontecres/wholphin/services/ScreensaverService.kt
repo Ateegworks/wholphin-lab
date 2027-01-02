@@ -68,7 +68,6 @@ class ScreensaverService
                     _state.update {
                         val enabled =
                             prefs.appPreferences.interfacePreferences.screensaverPreference.enabled
-                        keepScreenOnInternal(enabled)
                         ScreensaverState(
                             enabled = enabled,
                             enabledTemp = false,
@@ -169,7 +168,7 @@ class ScreensaverService
         }
 
         /**
-         * Signal to the OS for keeping the screen on such as during playback or when the in-app screensaver is active
+         * Signal to the OS for keeping the screen on while something plays (video or slideshow)
          */
         fun keepScreenOn(keep: Boolean) {
             scope.launchDefault {
@@ -189,15 +188,9 @@ class ScreensaverService
                         pulse()
                     }
                 }
-                if (!screensaverEnabled) {
-                    // If in-app screensaver is not enabled, send keep screen on to the OS
-                    keepScreenOnInternal(keep)
-                }
+                // Only the page decides this, never the screensaver: the TV's own screensaver and sleep times must win
+                keepScreenOn.update { keep }
             }
-        }
-
-        private fun keepScreenOnInternal(keep: Boolean) {
-            keepScreenOn.update { keep }
         }
 
         /**
